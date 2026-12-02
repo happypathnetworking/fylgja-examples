@@ -50,6 +50,29 @@ make test               # the pure tier: no infrastructure
    `make lint`, `make test`, and `make linkcheck` where Markdown changed; CI runs them and
    `make wheelcheck` too.
 
+## How maintenance is done
+
+Between releases this repository is kept with fylgja-core, by fylgja-core's maintenance lane
+(its decision D-133, and "How maintenance is done" in its `CONTRIBUTING.md`, from the release
+after 1.1.0): a pass each month, in a session the maintainer starts, and for each change an
+issue with a short note, a branch `maint/<issue>-<what>`, one review and a pull request the
+maintainer merges.
+
+- **The pass's health run** reads this repository after fylgja-core, with fylgja-core's
+  development sources stopped, since the two share the published ports: `make lint` and
+  `make test`, each demonstration with `make demo-down` after it, then `make contract` and
+  `make contract-netbox`, one source at a time ([Test tiers](#test-tiers)).
+- **An issue here** is one whose change is made here. It carries the label `maintenance`, the
+  kind fylgja-core's lane gives it, and `examples` on the issue in fylgja-core that it follows,
+  each linking the other.
+- **The pins of `fylgja-core`, `fylgja-infrahub` and `fylgja-netbox`** move when a release of
+  them is published, never before ([Moving to a release](#moving-to-a-release)). A change
+  here that follows an unreleased change there must work against what is published.
+- **Starting a pass asks for** branches named `maint/*` pushed, pull requests opened from them,
+  and issues filed and commented on, and no more: nothing is merged, and `main` and tags are
+  never pushed.
+- **The issues are public.** None holds a host name, an address, a token or a password.
+
 ## Tooling
 
 | Tool | Version | Notes |

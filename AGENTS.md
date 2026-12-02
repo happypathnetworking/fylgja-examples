@@ -47,7 +47,9 @@ changes nothing there.
   at `main`.
 - **Never echo, log or persist a token or a password.** `local/.env` holds every value.
 - **Commit with a conventional-commit message whose body says why.** Never commit `local/`.
-  Never push without being asked.
+  Never push without being asked: a maintenance pass the maintainer starts asks for branches
+  named `maint/*` and no other, and never for `main` or a tag (fylgja-core's D-133;
+  `CONTRIBUTING.md`, "How maintenance is done").
 
 ## Build and test
 
