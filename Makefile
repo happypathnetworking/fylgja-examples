@@ -23,9 +23,9 @@ PROPOSED_CHANGE ?=
 
 # The development NetBox (CONTRIBUTING.md): NetBox's version, netbox-docker's release and the branching plugin's;
 # PURGE=1 above, and no other value, for a netbox-down that removes the volumes.
-NETBOX_VERSION ?= 4.7.5
-NETBOX_DOCKER_VERSION ?= 5.1.1
-NETBOX_BRANCHING_VERSION ?= 1.2.3
+NETBOX_VERSION ?= 4.7.6
+NETBOX_DOCKER_VERSION ?= 5.1.2
+NETBOX_BRANCHING_VERSION ?= 1.2.4
 # The branch netbox-change builds, and NETBOX_TAG=1 (no other value) for a netbox-change that sets the tag last, which
 # asks for the rehearsal.
 NETBOX_BRANCH ?= third-link
