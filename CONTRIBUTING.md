@@ -82,7 +82,7 @@ maintainer merges.
 | fylgja-core, fylgja-infrahub, fylgja-netbox | `VERSION` (1.1.0) | From PyPI, each pinned exactly in `orchestrator/pyproject.toml` and locked in `uv.lock`; `fylgja-core[server]` is also the `dev` extra's. Not `fylgja-nautobot`: the example has no Nautobot source |
 | httpx | `>=0.27.0,<1` | The example's transport, at the core's range |
 | Prefect | 3.9.2 | The example orchestrator's edge alone: the two deployments Infrahub's checks start, the second of which NetBox's webhook starts too ([D-085](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-085), [D-097](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-097)) |
-| pytest, ruff, mypy | 9.2.0, 0.17.3, 2.4.0 | mypy in strict mode |
+| pytest, ruff, mypy, types-PyYAML | 9.2.0, 0.17.6, 2.4.1, 6.0.12.20261206 | mypy in strict mode, with PyYAML's types |
 | containerlab, Docker | 0.81.0, the host's | The local driver of the demonstration's core; containerlab at the version the demonstrations were verified on |
 | Infrahub, Docker Compose | 1.11.11, the host's | The development Infrahub (`make infrahub-up`): Infrahub's published Compose file for its version, fetched into `local/infrahub/` and never vendored, run by Docker's Compose plugin ([D-083](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-083)) |
 | infrahub-sdk\[ctl\] | 1.23.2 | `infrahubctl`, which loads the schema library into the development Infrahub (`make infrahub-register`), in a venv of its own under `local/infrahub/` so that the SDK meets nothing else; no code of the tree imports it |
