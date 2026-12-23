@@ -20,10 +20,10 @@ containerlab, the two groups and the AppArmor widening. It checks Python, the no
 memory and says what is left to do by hand. `make demo-dependencies DRY_RUN=1` prints what it
 would run instead.
 
-- **A Linux host with Python 3.14, uv 0.12.23, GNU make, git, `ss` and the network.** The script
+- **A Linux host with Python 3.14, uv 0.13.13, GNU make, git, `ss` and the network.** The script
   looks for `docker`, `containerlab`, `git`, `make` and `ss` on `PATH` and says `<name> is not on
   PATH` for each it does not find. It does not check the versions of Python and uv, or the network:
-  `make venv` needs Python 3.14 and uv 0.12.23, and a fetch, a build and an image pull need the
+  `make venv` needs Python 3.14 and uv 0.13.13, and a fetch, a build and an image pull need the
   network.
 - **The venv, `.venv`.** Without its commands the script says `<checkout>/.venv lacks
   <commands>: run make venv`. Through make the target runs `make venv` first where the venv lacks
