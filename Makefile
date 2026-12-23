@@ -14,8 +14,8 @@ LOCAL ?= $(MAIN)/local
 # The development Infrahub (CONTRIBUTING.md): its version, the SDK's for infrahubctl, the ref registered, the
 # seeded branch, PURGE=1 (no other value) for an infrahub-down that removes the volumes, and PROPOSED_CHANGE=1 (no
 # other value) for an infrahub-seed that makes the seeded branch's proposed change.
-INFRAHUB_VERSION ?= 1.11.11
-INFRAHUB_SDK_VERSION ?= 1.23.2
+INFRAHUB_VERSION ?= 1.12.5
+INFRAHUB_SDK_VERSION ?= 1.24.0
 REF ?= $(shell git branch --show-current)
 SEED_BRANCH ?= third-link
 PURGE ?=
