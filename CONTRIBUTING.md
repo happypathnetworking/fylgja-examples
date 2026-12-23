@@ -23,7 +23,7 @@ and the development Infrahub and NetBox it is run against are under `infrahub/` 
 
 ## Setting up
 
-You need Python 3.14 and uv 0.12.23. `make demo-dependencies` installs that uv, and the rest
+You need Python 3.14 and uv 0.13.13. `make demo-dependencies` installs that uv, and the rest
 the demonstrations need, where it is missing, and checks the system's Python, which it never
 installs.
 
@@ -78,7 +78,7 @@ maintainer merges.
 | Tool | Version | Notes |
 |---|---|---|
 | Python | 3.14 | The system's `python3`, never one uv fetches |
-| uv | 0.12.23 | Makes the environment `.venv` and the wheel check's builds and empty environments, and `infrahubctl`'s own; the root `pyproject.toml` requires exactly this version. Install exactly 0.12.23, by uv's own installer or the distribution's package, pinned to it |
+| uv | 0.13.13 | Makes the environment `.venv` and the wheel check's builds and empty environments, and `infrahubctl`'s own; the root `pyproject.toml` requires exactly this version. Install exactly 0.13.13, by uv's own installer or the distribution's package, pinned to it |
 | fylgja-core, fylgja-infrahub, fylgja-netbox | `VERSION` (1.1.0) | From PyPI, each pinned exactly in `orchestrator/pyproject.toml` and locked in `uv.lock`; `fylgja-core[server]` is also the `dev` extra's. Not `fylgja-nautobot`: the example has no Nautobot source |
 | httpx | `>=0.27.0,<1` | The example's transport, at the core's range |
 | Prefect | 3.9.2 | The example orchestrator's edge alone: the two deployments Infrahub's checks start, the second of which NetBox's webhook starts too ([D-085](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-085), [D-097](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-097)) |
