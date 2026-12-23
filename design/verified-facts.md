@@ -1,7 +1,7 @@
 # Verified facts
 
-What this repository was built on is what fylgja-core's facts record at v1.1.0:
-`https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/verified-facts.md`. The
+What this repository was built on is what fylgja-core's facts record at v1.1.1:
+`https://github.com/happypathnetworking/fylgja/blob/v1.1.1/design/verified-facts.md`. The
 section below is what this repository read for itself, over released packages.
 A section this file lacks that a file here cites is fylgja-core's, at the tag above.
 
