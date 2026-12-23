@@ -3,7 +3,7 @@
 # (`uv lock`) and `make venv` refuses it where it disagrees. infrahub/ and netbox/ hold pytest's settings alone and are
 # no members.
 [tool.uv]
-required-version = "==0.12.23"
+required-version = "==0.13.13"
 python-downloads = "never"
 python-preference = "only-system"
 

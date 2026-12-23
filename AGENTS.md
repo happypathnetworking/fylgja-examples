@@ -53,5 +53,5 @@ changes nothing there.
 
 ## Build and test
 
-`make venv` (it needs uv 0.12.23), then `make lint` (ruff, mypy strict), `make test` (the pure
+`make venv` (it needs uv 0.13.13), then `make lint` (ruff, mypy strict), `make test` (the pure
 tier, no infrastructure), `make linkcheck` and `make wheelcheck`.

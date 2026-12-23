@@ -23,7 +23,7 @@ and the development Infrahub and NetBox it is run against are under `infrahub/` 
 
 ## Setting up
 
-You need Python 3.14 and uv 0.12.23. `make demo-dependencies` installs that uv, and the rest
+You need Python 3.14 and uv 0.13.13. `make demo-dependencies` installs that uv, and the rest
 the demonstrations need, where it is missing, and checks the system's Python, which it never
 installs.
 
@@ -78,14 +78,14 @@ maintainer merges.
 | Tool | Version | Notes |
 |---|---|---|
 | Python | 3.14 | The system's `python3`, never one uv fetches |
-| uv | 0.12.23 | Makes the environment `.venv` and the wheel check's builds and empty environments, and `infrahubctl`'s own; the root `pyproject.toml` requires exactly this version. Install exactly 0.12.23, by uv's own installer or the distribution's package, pinned to it |
+| uv | 0.13.13 | Makes the environment `.venv` and the wheel check's builds and empty environments, and `infrahubctl`'s own; the root `pyproject.toml` requires exactly this version. Install exactly 0.13.13, by uv's own installer or the distribution's package, pinned to it |
 | fylgja-core, fylgja-infrahub, fylgja-netbox | `VERSION` (1.1.0) | From PyPI, each pinned exactly in `orchestrator/pyproject.toml` and locked in `uv.lock`; `fylgja-core[server]` is also the `dev` extra's. Not `fylgja-nautobot`: the example has no Nautobot source |
 | httpx | `>=0.27.0,<1` | The example's transport, at the core's range |
 | Prefect | 3.9.2 | The example orchestrator's edge alone: the two deployments Infrahub's checks start, the second of which NetBox's webhook starts too ([D-085](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-085), [D-097](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-097)) |
-| pytest, ruff, mypy | 9.2.0, 0.17.3, 2.4.0 | mypy in strict mode |
+| pytest, ruff, mypy, types-PyYAML | 9.2.0, 0.17.6, 2.4.1, 6.0.12.20261206 | mypy in strict mode, with PyYAML's types |
 | containerlab, Docker | 0.81.0, the host's | The local driver of the demonstration's core; containerlab at the version the demonstrations were verified on |
-| Infrahub, Docker Compose | 1.11.11, the host's | The development Infrahub (`make infrahub-up`): Infrahub's published Compose file for its version, fetched into `local/infrahub/` and never vendored, run by Docker's Compose plugin ([D-083](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-083)) |
-| infrahub-sdk\[ctl\] | 1.23.2 | `infrahubctl`, which loads the schema library into the development Infrahub (`make infrahub-register`), in a venv of its own under `local/infrahub/` so that the SDK meets nothing else; no code of the tree imports it |
+| Infrahub, Docker Compose | 1.12.5, the host's | The development Infrahub (`make infrahub-up`): Infrahub's published Compose file for its version, fetched into `local/infrahub/` and never vendored, run by Docker's Compose plugin ([D-083](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-083)). The pinned `fylgja-infrahub` 1.1.0 is verified on 1.11.11 alone, so until that pin moves a read of 1.12.5 carries the warning `infrahub.version.unverified`, and a rehearsal's report shows it |
+| infrahub-sdk\[ctl\] | 1.24.0 | `infrahubctl`, which loads the schema library into the development Infrahub (`make infrahub-register`), in a venv of its own under `local/infrahub/` so that the SDK meets nothing else; no code of the tree imports it |
 | NetBox, netbox-docker, netbox-branching | 4.7.6, 5.1.2, 1.2.4 | The development NetBox (`make netbox-up`): netbox-docker's release for its version, fetched into `local/netbox/` and never vendored, its image with one layer adding the branching plugin, built from `netbox/dev/`, run by Docker's Compose plugin ([D-096](https://github.com/happypathnetworking/fylgja/blob/v1.1.0/design/decisions.md#d-096)). The pinned `fylgja-netbox` 1.1.0 is verified on 4.7.5 with 1.2.3 alone, so until that pin moves a read of 4.7.6 carries the warning `netbox.version.unverified`, and a rehearsal's report shows it |
 
 `make venv` syncs `.venv` from `uv.lock`, the uv workspace's lock at the root: the example
@@ -106,7 +106,7 @@ inside the tree carries a `.gitignore` of `*`.
 | `make test` | The pure tier: no infrastructure. `infrahub/tests/`, `netbox/tests/` and `orchestrator/tests/`. Gates every pull request |
 | `make linkcheck` | Every relative link and anchor in the tracked Markdown resolves; an absolute URL is not checked |
 | `make wheelcheck` | Builds the example's wheel from `orchestrator/` and `formats/`, which carries the example's two formats and its Infrahub change source's queries, and installs it in an empty environment beside the three distributions at `VERSION` from PyPI, never built here: both change sources import, each with nothing of the other, and its command answers `--help` and `--version`. Needs the network, no Docker |
-| `make infrahub-up` | The development Infrahub, the Compose project `fylgja-examples-infrahub` at `INFRAHUB_VERSION` (1.11.11), run by `scripts/infrahub_dev.py` against `local/`. It adds to `local/.env` each of its names ([`.env.example`](.env.example)) that the file does not hold, generated and never printed, and changes no line already there, since a token made again would not open the kept database; a name the file holds with no value is refused, exit 2 and before anything is fetched or started. Waits until `GET /api/info` answers the version |
+| `make infrahub-up` | The development Infrahub, the Compose project `fylgja-examples-infrahub` at `INFRAHUB_VERSION` (1.12.5), run by `scripts/infrahub_dev.py` against `local/`. It adds to `local/.env` each of its names ([`.env.example`](.env.example)) that the file does not hold, generated and never printed, and changes no line already there, since a token made again would not open the kept database; a name the file holds with no value is refused, exit 2 and before anything is fetched or started. Waits until `GET /api/info` answers the version |
 | `make infrahub-down` | Stops the development Infrahub, each container given 60 s to exit by itself. Its containers, network and volumes and everything under `local/infrahub/` are kept, and `make infrahub-up` starts it again holding what it held. `PURGE=1`, and no other value, removes the containers, the network and the volumes, and `local/infrahub/seed.json` with them |
 | `make infrahub-register` | The schema library, the group and this repository's registration on the development Infrahub's `main` (`infrahub/seed/register.py`), at `REF`, the branch checked out, and that branch's commit; an empty `REF`, a detached head, is refused in one line. The library under `infrahub/schema/dcim/` is loaded by `infrahubctl` where `main` holds none of its kinds. It then waits until each task worker holds the tree of the registered commit |
 | `make infrahub-seed` | The fixture network on the development Infrahub's `main`, and the branch `SEED_BRANCH` (`third-link`) with its two staged edits, each regenerated, timed and marked, and with `PROPOSED_CHANGE=1` its proposed change (`infrahub/seed/seed.py`). Refused with nothing written where `main` holds no artifact definition `device-config` (run `make infrahub-register` first). It writes `local/infrahub/seed.json` |
@@ -553,8 +553,8 @@ No two of them run at once: each is a live run of its own, one at a time on the 
 **Bring it up**, in the order [Running the example orchestrator](#running-the-example-orchestrator) gives, `local/.env`
 loaded for each step but the first:
 
-1. `make infrahub-up`. Its end: exit 0, once `GET /api/info` answers `1.11.11`, said as
-   `infrahub_dev: Infrahub 1.11.11 answered at …`.
+1. `make infrahub-up`. Its end: exit 0, once `GET /api/info` answers `1.12.5`, said as
+   `infrahub_dev: Infrahub 1.12.5 answered at …`.
    It reads Compose's `INFRAHUB_*` from `local/.env`, writing those it lacks, and `FYLGJA_ORCHESTRATOR_AUTH`, which
    Compose gives the task workers.
 2. Once on a host, after the first `make infrahub-up`: `make orchestrator-env`, which prints names alone; then the
