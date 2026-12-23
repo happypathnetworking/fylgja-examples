@@ -319,3 +319,18 @@ derivation is worked out from others. *(2026-11-22)*
   two runs on one host, and says nothing of why they differ.
 - **The CI run is the controller's account.** fylgja-examples' CI run 45083481957 passed on
   `1e2dfb6`, its job `lint-and-test`; no file of the acceptance directory holds it.
+
+## Prefect 3.9.6 under the contract tiers and both demonstrations
+
+Read on 2026-12-23 on the development host, on the branch that moves the pin, with fylgja-core
+1.1.1 from PyPI, Infrahub 1.12.5 and NetBox 4.7.6 with netbox-branching 1.2.4, each source on new
+volumes. What was read of Prefect 3.9.2 is fylgja-core's, at the tag above.
+
+- **What the orchestrator rests on is answered as 3.9.2 answered it.** `make contract` passed, 18
+  tests, and `make contract-netbox` passed, 25 tests with 1 skipped (no webhook was installed).
+- **A cancelled run ends `CANCELLED`, not `CRASHED`.** A rehearsal cancelled at the check's
+  deadline read `CANCELLING` 0.04 s and `CANCELLED` 3.23 s after the cancel was sent, and its twin
+  was listed no more 1.98 s after that. 3.9.5's notes say an exception that escapes the engine
+  outside the flow's own code now ends a run `Crashed`; this one does not.
+- **Both demonstrations passed from a fresh clone**: Infrahub's rehearsal in 162.4 s, NetBox's in
+  110.2 s, 4 stages each.
