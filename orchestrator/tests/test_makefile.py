@@ -46,3 +46,11 @@ def test_no_contract_tier_is_named_for_none() -> None:
     phony = (ROOT / "Makefile").read_text().split("\n\n")[1].split()
     assert "contract-infrahub" in phony, "the parse is blind"
     assert "contract" not in phony and not _recipe("contract")
+
+
+@pytest.mark.parametrize("source", SOURCES)
+def test_each_tiers_tests_are_given_the_marker_its_target_selects(source: str) -> None:
+    """A mark left at another name is deselected by nothing, and its live tests run under `make test`."""
+    for tier in (ROOT / source / "tests" / "contract", ROOT / "orchestrator" / "tests" / f"contract_{source}"):
+        given = re.findall(r"add_marker\(pytest\.mark\.(\w+)\)", (tier / "conftest.py").read_text())
+        assert given == [f"contract_{source}"], tier
