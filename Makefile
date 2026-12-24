@@ -2,8 +2,9 @@
 
 .PHONY: all demo-dependencies venv test lint linkcheck wheelcheck \
 	infrahub-up infrahub-down infrahub-register infrahub-register-given infrahub-seed infrahub-seed-given \
-	contract-infrahub orchestrator-env prefect-up prefect-down orchestrator-serve netbox-up netbox-down netbox-seed \
-	netbox-hook netbox-change contract-netbox infrahub-demo infrahub-demo-given netbox-demo demo-down
+	netbox-up netbox-down netbox-seed netbox-hook netbox-change \
+	orchestrator-env prefect-up prefect-down orchestrator-serve contract-infrahub contract-netbox \
+	infrahub-demo infrahub-demo-given netbox-demo demo-down
 
 VENV := .venv
 
@@ -111,6 +112,40 @@ infrahub-up:
 infrahub-down:
 	python3 -I scripts/infrahub_dev.py down --local $(LOCAL) --infrahub $(INFRAHUB_VERSION) --override infrahub/dev/compose.override.yml --repo $(MAIN)/.git $(PURGED)
 
+# infrahubctl, in a venv of its own under local/infrahub/, so that the SDK meets nothing else (D-083): made by uv, at
+# the SDK's pin, and no part of the workspace.
+$(LOCAL)/infrahub/.venv/bin/infrahubctl:
+	uv venv --no-project --clear --python python3 $(LOCAL)/infrahub/.venv
+	printf '*\n' > $(LOCAL)/infrahub/.venv/.gitignore
+	uv pip install -q --python $(LOCAL)/infrahub/.venv/bin/python 'infrahub-sdk[ctl]==$(INFRAHUB_SDK_VERSION)'
+
+# What the targets below, and Infrahub's demonstration, refuse of the variables given, each the first thing its target
+# needs, so that a refusal comes before a venv is made.
+infrahub-register-given:
+	$(call renamed,REF,INFRAHUB_REF)
+	$(if $(INFRAHUB_REF),,$(error INFRAHUB_REF is empty: a detached head names no branch to register; give INFRAHUB_REF=<branch>))
+
+infrahub-seed-given:
+	$(call renamed,SEED_BRANCH,INFRAHUB_BRANCH)
+	$(call renamed,PROPOSED_CHANGE,INFRAHUB_PROPOSED_CHANGE)
+
+infrahub-demo-given: infrahub-seed-given
+	$(call renamed,REF,INFRAHUB_REF)
+
+# The schema library, the group fylgja-devices and this repository's registration on main, at INFRAHUB_REF, the branch
+# checked out, and its commit (CONTRIBUTING.md); a detached head names no branch and is refused. Load local/.env first.
+infrahub-register: infrahub-register-given $(LOCAL)/infrahub/.venv/bin/infrahubctl
+	$(VENV)/bin/python infrahub/seed/register.py --ref $(INFRAHUB_REF) --commit $$(git rev-parse --verify '$(INFRAHUB_REF)^{commit}') --schema infrahub/schema/dcim --ctl $(LOCAL)/infrahub/.venv/bin/infrahubctl
+
+# The FylgjaProbe kind and the example's FylgjaStage on main where main lacks them; the fixture network on
+# main from infrahub/seed/main/'s object files, loaded by infrahubctl, and its configurations generated and waited
+# for; then an earlier seed's marks and open proposed change of INFRAHUB_BRANCH removed, and the branch made anew with
+# infrahub/seed/stages/'s two edits, each generated, waited for, timed by the reader's head and marked on main; with
+# INFRAHUB_PROPOSED_CHANGE=1, last, its proposed change into main. Into local/infrahub/seed.json (CONTRIBUTING.md). Load
+# local/.env first.
+infrahub-seed: infrahub-seed-given $(LOCAL)/infrahub/.venv/bin/infrahubctl
+	$(VENV)/bin/python infrahub/seed/seed.py --branch $(INFRAHUB_BRANCH) --files infrahub/seed --out $(LOCAL)/infrahub/seed.json --ctl $(LOCAL)/infrahub/.venv/bin/infrahubctl --schema infrahub/schema/fylgja-probe.yml --schema infrahub/schema/fylgja-stage.yml $(if $(filter 1,$(INFRAHUB_PROPOSED_CHANGE)),--proposed-change)
+
 # The development NetBox, the Compose project fylgja-examples-netbox: local/.env's missing names written, never printed;
 # netbox-docker's release fetched once; a project network of another subnet than the override's recreated, its
 # containers removed and its volumes kept; the plugin's image built, started, and waited for until Docker calls netbox
@@ -148,40 +183,6 @@ netbox-hook:
 netbox-change:
 	$(VENV)/bin/python netbox/seed/change.py --branch $(NETBOX_BRANCH) $(if $(filter 1,$(NETBOX_TAG)),--tag )-- python3 -I scripts/edge_dev.py run --source netbox --local $(LOCAL) --main $(MAIN) -- stage mark
 
-# infrahubctl, in a venv of its own under local/infrahub/, so that the SDK meets nothing else (D-083): made by uv, at
-# the SDK's pin, and no part of the workspace.
-$(LOCAL)/infrahub/.venv/bin/infrahubctl:
-	uv venv --no-project --clear --python python3 $(LOCAL)/infrahub/.venv
-	printf '*\n' > $(LOCAL)/infrahub/.venv/.gitignore
-	uv pip install -q --python $(LOCAL)/infrahub/.venv/bin/python 'infrahub-sdk[ctl]==$(INFRAHUB_SDK_VERSION)'
-
-# What the targets below, and Infrahub's demonstration, refuse of the variables given, each the first thing its target
-# needs, so that a refusal comes before a venv is made.
-infrahub-register-given:
-	$(call renamed,REF,INFRAHUB_REF)
-	$(if $(INFRAHUB_REF),,$(error INFRAHUB_REF is empty: a detached head names no branch to register; give INFRAHUB_REF=<branch>))
-
-infrahub-seed-given:
-	$(call renamed,SEED_BRANCH,INFRAHUB_BRANCH)
-	$(call renamed,PROPOSED_CHANGE,INFRAHUB_PROPOSED_CHANGE)
-
-infrahub-demo-given: infrahub-seed-given
-	$(call renamed,REF,INFRAHUB_REF)
-
-# The schema library, the group fylgja-devices and this repository's registration on main, at INFRAHUB_REF, the branch
-# checked out, and its commit (CONTRIBUTING.md); a detached head names no branch and is refused. Load local/.env first.
-infrahub-register: infrahub-register-given $(LOCAL)/infrahub/.venv/bin/infrahubctl
-	$(VENV)/bin/python infrahub/seed/register.py --ref $(INFRAHUB_REF) --commit $$(git rev-parse --verify '$(INFRAHUB_REF)^{commit}') --schema infrahub/schema/dcim --ctl $(LOCAL)/infrahub/.venv/bin/infrahubctl
-
-# The FylgjaProbe kind and the example's FylgjaStage on main where main lacks them; the fixture network on
-# main from infrahub/seed/main/'s object files, loaded by infrahubctl, and its configurations generated and waited
-# for; then an earlier seed's marks and open proposed change of INFRAHUB_BRANCH removed, and the branch made anew with
-# infrahub/seed/stages/'s two edits, each generated, waited for, timed by the reader's head and marked on main; with
-# INFRAHUB_PROPOSED_CHANGE=1, last, its proposed change into main. Into local/infrahub/seed.json (CONTRIBUTING.md). Load
-# local/.env first.
-infrahub-seed: infrahub-seed-given $(LOCAL)/infrahub/.venv/bin/infrahubctl
-	$(VENV)/bin/python infrahub/seed/seed.py --branch $(INFRAHUB_BRANCH) --files infrahub/seed --out $(LOCAL)/infrahub/seed.json --ctl $(LOCAL)/infrahub/.venv/bin/infrahubctl --schema infrahub/schema/fylgja-probe.yml --schema infrahub/schema/fylgja-stage.yml $(if $(filter 1,$(INFRAHUB_PROPOSED_CHANGE)),--proposed-change)
-
 # The example orchestrator's lines in local/.env, generated and never printed: the basic auth the edge's Prefect, the
 # task workers and NetBox's webhook share, the runner's token of the core's, listed in the token file FYLGJA_TOKENS
 # names, the scope, the reader document and the records' directory, and NetBox's reader document and scope; then, but
@@ -211,15 +212,15 @@ orchestrator-serve:
 # The Infrahub contract tier: infrahub/'s code, then the example orchestrator's, against the running
 # development Infrahub, the last with a Prefect server of its own on loopback (CONTRIBUTING.md). Load local/.env first.
 contract-infrahub:
-	cd infrahub && FYLGJA_INFRAHUB_SEED=$(LOCAL)/infrahub/seed.json FYLGJA_INFRAHUB_CTL=$(LOCAL)/infrahub/.venv/bin/infrahubctl ../.venv/bin/pytest -q -rA -m contract_infrahub tests/contract
-	cd orchestrator && FYLGJA_INFRAHUB_SEED=$(LOCAL)/infrahub/seed.json FYLGJA_INFRAHUB_CTL=$(LOCAL)/infrahub/.venv/bin/infrahubctl ../.venv/bin/pytest -q -rA -m contract_infrahub tests/contract_infrahub
+	cd infrahub && FYLGJA_INFRAHUB_SEED=$(LOCAL)/infrahub/seed.json FYLGJA_INFRAHUB_CTL=$(LOCAL)/infrahub/.venv/bin/infrahubctl ../$(VENV)/bin/pytest -q -rA -m contract_infrahub tests/contract
+	cd orchestrator && FYLGJA_INFRAHUB_SEED=$(LOCAL)/infrahub/seed.json FYLGJA_INFRAHUB_CTL=$(LOCAL)/infrahub/.venv/bin/infrahubctl ../$(VENV)/bin/pytest -q -rA -m contract_infrahub tests/contract_infrahub
 
 # The NetBox contract tier: netbox/'s code, then the example orchestrator's NetBox change
 # source, against the running development NetBox, the last with a Prefect server of its own on the Docker bridge's
 # gateway (CONTRIBUTING.md). Load local/.env first.
 contract-netbox:
-	cd netbox && ../.venv/bin/pytest -q -rA -m contract_netbox tests/contract
-	cd orchestrator && ../.venv/bin/pytest -q -rA -m contract_netbox tests/contract_netbox
+	cd netbox && ../$(VENV)/bin/pytest -q -rA -m contract_netbox tests/contract
+	cd orchestrator && ../$(VENV)/bin/pytest -q -rA -m contract_netbox tests/contract_netbox
 
 # A demonstration of one source of truth, infrahub or netbox, with no step by hand (CONTRIBUTING.md, "The
 # demonstrations"; D-104): the host's preconditions checked, then the source's runbook taken in order through the
