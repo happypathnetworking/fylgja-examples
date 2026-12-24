@@ -229,12 +229,13 @@ LIMIT = 200
 def read_by_make(argv: Sequence[str], env: Mapping[str, str]) -> tuple[dict[str, str], str]:
     """The variables and the flags a `make` run by `argv` under `env` holds, as make takes them: a variable from its
     command line, else from the words `MAKEFLAGS` and `GNUMAKEFLAGS` hand on, with or without `--` before them,
-    else from its environment; a flag from either of the two. So read with `make -n` of this checkout's `Makefile`
-    on the development host (GNU Make 4.4.1, 2026-11-14): `PURGE=1` in the environment, in `MAKEFLAGS` or in
-    `GNUMAKEFLAGS` gave `infrahub-down` its `--purge`, and `PURGE=` on the command line took it away from all
-    three; `MAKEOVERRIDES` and `MFLAGS` alone carried nothing. `MAKEFILES` is not read here: `answered` refuses a
-    child that is given it."""
-    variables = dict(env)
+    else from its environment; a flag from either of the two. `PURGE` is never the environment's: the `Makefile`
+    asks where make got it. So read with `make -n` of this checkout's `Makefile` on the development host (GNU Make
+    4.4.1, 2026-12-24): `PURGE=1` in `MAKEFLAGS` or in `GNUMAKEFLAGS` gave `infrahub-down` its `--purge`, and
+    `PURGE=` on the command line took it away from both; in the environment it gave nothing, and `MAKEOVERRIDES`
+    and `MFLAGS` alone carried nothing. `MAKEFILES` is not read here: `answered` refuses a child that is given
+    it."""
+    variables = {name: value for name, value in env.items() if name != "PURGE"}
     flags = ""
     for handed in (env.get("GNUMAKEFLAGS", ""), env.get("MAKEFLAGS", "")):
         for word in handed.split():
@@ -259,8 +260,8 @@ class Targets:
       environment is not there as `local/.env` holds it now (each says `Load local/.env first`), where what it
       needs is not up, and for each ask a test lists in `fails`, by the target and the count of its asks from 1.
     - **A make variable is read as make reads it** (`read_by_make`): from the command line, else from `MAKEFLAGS`
-      or `GNUMAKEFLAGS`, else from the child's environment, else the `Makefile`'s own value. So a `PURGE`, a
-      `SOURCE` or a branch the script let through from its caller's environment acts here as it would on the
+      or `GNUMAKEFLAGS`, else, but for `PURGE`, from the child's environment, else the `Makefile`'s own value. So
+      a `SOURCE` or a branch the script let through from its caller's environment acts here as it would on the
       host. `LOCAL` must be the test's own whatever gives it; a child given `MAKEFILES` is refused outright, since
       what another makefile would do is not known here; and under the flag `i` a target that fails exits 0, as
       make ignores a recipe's errors.

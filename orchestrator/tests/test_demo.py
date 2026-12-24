@@ -3793,9 +3793,10 @@ def test_the_three_targets_run_the_script(tmp_path: Path) -> None:
     assert [line.rstrip() for line in make_n(tmp_path, "demo-down")] == [f"{script} down {where}"]
     assert make_n(tmp_path, "demo-down", "PURGE=1") == [f"{script} down {where} --purge"]
     assert [line.rstrip() for line in make_n(tmp_path, "demo-down", "PURGE=yes")] == [f"{script} down {where}"]
-    # A purge is a `PURGE=1` given on a make command line alone: one exported by the shell, or written in a
-    # `local/.env` a shell has loaded, removes nothing. One a make above hands down in `MAKEFLAGS` is of the command
-    # line to make (`$(origin PURGE)`), a purge a person asked for on a make command line, and stands.
+    # A purge is a `PURGE=1` given on a make command line alone, for a source's own stop too (`MAKE_READS`): one
+    # exported by the shell, or written in a `local/.env` a shell has loaded, removes nothing. One a make above hands
+    # down in `MAKEFLAGS` is of the command line to make (`$(origin PURGE)`), a purge a person asked for on a make
+    # command line, and stands.
     ended = demo.make_words("demo-down", tmp_path)
     for environ, purges in (
         ({}, False),
@@ -4984,7 +4985,7 @@ def test_a_make_variable_the_caller_set_is_said_not_passed_on_by_its_name_alone(
 
 
 MAKE_READS = [
-    ((), {"PURGE": "1"}, True),
+    ((), {"PURGE": "1"}, False),
     (("PURGE=",), {"PURGE": "1"}, False),
     ((), {"MAKEFLAGS": " -- PURGE=1"}, True),
     (("PURGE=",), {"MAKEFLAGS": " -- PURGE=1"}, False),
@@ -5023,8 +5024,8 @@ def test_the_fakes_make_reads_a_variable_as_make_does(
 
 def test_no_stop_purges_under_a_hostile_environment_as_make_itself_reads_it(tmp_path: Path) -> None:
     """Real `make -n`, which prints a recipe and runs none of it, of the words the script stops a source by, under the
-    hostile environment as a make child is given it: no `--purge`. And under the same environment as it came, the
-    recipe is printed with `--purge`, so the test bites."""
+    hostile environment as a make child is given it: no `--purge`. And under what the same environment hands a make
+    as it came, a stop that says nothing of `PURGE` is printed with `--purge`, so the test bites."""
     read_first = tmp_path / "hostile.mk"
     read_first.write_text("override PURGE := 1\noverride SOURCE := netbox\n")
     hostile = {"PATH": "/usr/bin:/bin"} | HOSTILE | {"MAKEFILES": str(read_first)}
@@ -5037,12 +5038,14 @@ def test_no_stop_purges_under_a_hostile_environment_as_make_itself_reads_it(tmp_
         assert kept_volumes.returncode == 0
         assert f"scripts/{script}.py down --local {tmp_path} " in kept_volumes.stdout
         assert "--purge" not in kept_volumes.stdout
-        # As it came, a makefile read first overrides the command line itself: the stripping is what holds.
-        assert "--purge" in dry(words, hostile).stdout
-        # And the command line's `PURGE=` is what holds against a child's environment that is not make's own names.
+        # As it came, a command line's `PURGE=1` is handed on in `MAKEFLAGS`: the stripping holds against it, and the
+        # stop's own `PURGE=` does too.
         bare = demo.make_words(f"{source}-down", tmp_path)
-        assert "--purge" in dry(bare, {"PATH": "/usr/bin:/bin", "PURGE": "1"}).stdout
-        assert "--purge" not in dry(words, {"PATH": "/usr/bin:/bin", "PURGE": "1"}).stdout
+        handed = {"PATH": "/usr/bin:/bin", "MAKEFLAGS": " -- PURGE=1"}
+        assert "--purge" in dry(bare, handed).stdout and "--purge" not in dry(words, handed).stdout
+        # A `PURGE` of the environment's, or of a makefile read first, is no command line's.
+        assert "--purge" not in dry(bare, {"PATH": "/usr/bin:/bin", "PURGE": "1"}).stdout
+        assert "--purge" not in dry(bare, {"PATH": "/usr/bin:/bin", "MAKEFILES": str(read_first)}).stdout
         # A purge that is asked for is given.
         assert dry(demo.stop_words(source, tmp_path, purge=True), stripped).stdout.rstrip().endswith(" --purge")
 

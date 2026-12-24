@@ -158,7 +158,7 @@ on, its depth, and makefiles to read before the checkout's. No make child of the
 (`make_env`)."""
 
 MAKE_VARIABLES = (
-    "LOCAL", "INFRAHUB_VERSION", "INFRAHUB_SDK_VERSION", "REF", "SEED_BRANCH", "PURGE", "PROPOSED_CHANGE",
+    "LOCAL", "INFRAHUB_VERSION", "INFRAHUB_SDK_VERSION", "REF", "SEED_BRANCH", "PROPOSED_CHANGE", "PURGE",
     "NETBOX_VERSION", "NETBOX_DOCKER_VERSION", "NETBOX_BRANCHING_VERSION", "NETBOX_BRANCH", "NETBOX_TAG", "SOURCE",
     "CORE",
 )  # fmt: skip
@@ -950,8 +950,8 @@ def make_env(env: Mapping[str, str], records: Records, listen: str) -> dict[str,
     can put one back.
 
     make reads a variable from its environment and hands a command line's on in `MAKEFLAGS`: given the caller's, a
-    `PURGE=1` exported in a shell, written in `<local>/.env` or given to `make netbox-demo` would make a stop that
-    says "its volumes kept" remove them, a `SOURCE` drop a step, a branch's name have a seed delete and build
+    `PURGE=1` given to `make netbox-demo` would make a stop that says "its volumes kept" remove them, a `SOURCE`
+    exported in a shell or written in `<local>/.env` drop a step, a branch's name have a seed delete and build
     another branch, and a flag pass over a failure. So a target's variables are those of its command line and no
     other (`make_words`, `stop_words`)."""
     given = step_env(env, records, listen)

@@ -12,17 +12,21 @@ MAIN := $(shell dirname "$$(git rev-parse --path-format=absolute --git-common-di
 LOCAL ?= $(MAIN)/local
 
 # The development Infrahub (CONTRIBUTING.md): its version, the SDK's for infrahubctl, the ref registered, the
-# seeded branch, PURGE=1 (no other value) for an infrahub-down that removes the volumes, and PROPOSED_CHANGE=1 (no
-# other value) for an infrahub-seed that makes the seeded branch's proposed change.
+# seeded branch, and PROPOSED_CHANGE=1 (no other value) for an infrahub-seed that makes the seeded branch's proposed
+# change.
 INFRAHUB_VERSION ?= 1.12.5
 INFRAHUB_SDK_VERSION ?= 1.24.0
 REF ?= $(shell git branch --show-current)
 SEED_BRANCH ?= third-link
-PURGE ?=
 PROPOSED_CHANGE ?=
 
-# The development NetBox (CONTRIBUTING.md): NetBox's version, netbox-docker's release and the branching plugin's;
-# PURGE=1 above, and no other value, for a netbox-down that removes the volumes.
+# PURGE=1 on a make command line, and no other value, has a source's stop, or a demonstration's end, remove the
+# source's volumes. One a make above hands down in MAKEFLAGS counts as a command line's; the environment's, exported
+# by a shell or by local/.env, does not.
+PURGE ?=
+PURGED = $(if $(and $(filter 1,$(PURGE)),$(filter command line,$(origin PURGE))),--purge)
+
+# The development NetBox (CONTRIBUTING.md): NetBox's version, netbox-docker's release and the branching plugin's.
 NETBOX_VERSION ?= 4.7.6
 NETBOX_DOCKER_VERSION ?= 5.1.2
 NETBOX_BRANCHING_VERSION ?= 1.2.4
@@ -98,10 +102,10 @@ wheelcheck:
 infrahub-up:
 	python3 -I scripts/infrahub_dev.py up --local $(LOCAL) --version $(INFRAHUB_VERSION) --override infrahub/dev/compose.override.yml --repo $(MAIN)/.git
 
-# Stopped, its containers, network and volumes kept; PURGE=1, and no other value, removes them and
+# Stopped, its containers, network and volumes kept; PURGE=1 on the command line removes them and
 # local/infrahub/seed.json.
 infrahub-down:
-	python3 -I scripts/infrahub_dev.py down --local $(LOCAL) --version $(INFRAHUB_VERSION) --override infrahub/dev/compose.override.yml --repo $(MAIN)/.git $(if $(filter 1,$(PURGE)),--purge)
+	python3 -I scripts/infrahub_dev.py down --local $(LOCAL) --version $(INFRAHUB_VERSION) --override infrahub/dev/compose.override.yml --repo $(MAIN)/.git $(PURGED)
 
 # The development NetBox, the Compose project fylgja-examples-netbox: local/.env's missing names written, never printed;
 # netbox-docker's release fetched once; a project network of another subnet than the override's recreated, its
@@ -111,10 +115,10 @@ infrahub-down:
 netbox-up:
 	python3 -I scripts/netbox_dev.py up --local $(LOCAL) --netbox $(NETBOX_VERSION) --docker $(NETBOX_DOCKER_VERSION) --branching $(NETBOX_BRANCHING_VERSION) --override netbox/dev/compose.override.yml
 
-# Stopped, its containers, network and volumes kept; PURGE=1, and no other value, removes them. local/.env, the
+# Stopped, its containers, network and volumes kept; PURGE=1 on the command line removes them. local/.env, the
 # release and the image stay.
 netbox-down:
-	python3 -I scripts/netbox_dev.py down --local $(LOCAL) --netbox $(NETBOX_VERSION) --docker $(NETBOX_DOCKER_VERSION) --branching $(NETBOX_BRANCHING_VERSION) --override netbox/dev/compose.override.yml $(if $(filter 1,$(PURGE)),--purge)
+	python3 -I scripts/netbox_dev.py down --local $(LOCAL) --netbox $(NETBOX_VERSION) --docker $(NETBOX_DOCKER_VERSION) --branching $(NETBOX_BRANCHING_VERSION) --override netbox/dev/compose.override.yml $(PURGED)
 
 # The fixture network on the development NetBox's main from netbox/seed/main.yaml, found by its names or made, with
 # the configuration template that renders it and the probes' inactive configuration context; main read back and
@@ -216,8 +220,6 @@ $(VENV)/bin/fylgja-core-server:
 	$(MAKE) venv
 
 # What a demonstration started, ended: its runner, every twin its core holds, its core, the Prefect server it
-# started and its source, whose volumes are kept; PURGE=1 on a make command line removes them too, one a make above
-# hands down in MAKEFLAGS counting as a command line's, and no other value and no PURGE of the environment's,
-# exported by the shell or by a local/.env it loaded, does.
+# started and its source, whose volumes are kept; PURGE=1 on the command line removes them too.
 demo-down:
-	python3 -I scripts/demo.py down --local $(LOCAL) --main $(MAIN) $(if $(and $(filter 1,$(PURGE)),$(filter command line,$(origin PURGE))),--purge)
+	python3 -I scripts/demo.py down --local $(LOCAL) --main $(MAIN) $(PURGED)

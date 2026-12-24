@@ -1,10 +1,12 @@
 """The `Makefile`'s contract tiers, named alike: each names its source in the target, in the marker, and in what the
-target selects, so that none reads as every source's and runs one (fylgja-core's D-141).
+target selects, so that none reads as every source's and runs one (fylgja-core's D-141). And its stops, which remove a
+source's volumes on a make command line's word alone.
 """
 
 from __future__ import annotations
 
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -54,3 +56,20 @@ def test_each_tiers_tests_are_given_the_marker_its_target_selects(source: str) -
     for tier in (ROOT / source / "tests" / "contract", ROOT / "orchestrator" / "tests" / f"contract_{source}"):
         given = re.findall(r"add_marker\(pytest\.mark\.(\w+)\)", (tier / "conftest.py").read_text())
         assert given == [f"contract_{source}"], tier
+
+
+@pytest.mark.parametrize("stop", ["infrahub-down", "netbox-down", "demo-down"])
+def test_a_stop_purges_on_the_command_lines_word_alone(stop: str, tmp_path: Path) -> None:
+    """Printed by `make -n`, which runs nothing. The environment is the test's own: under `make test` the caller's
+    holds make's names, which would be read here."""
+
+    def printed(*words: str, **environ: str) -> str:
+        argv = ["make", "-n", "-C", str(ROOT), stop, f"LOCAL={tmp_path}", *words]
+        env = {"PATH": "/usr/bin:/bin"} | environ
+        return subprocess.run(argv, env=env, capture_output=True, text=True, check=True, timeout=30).stdout
+
+    assert "scripts/" in printed(), "the parse is blind"
+    assert "--purge" not in printed()
+    assert "--purge" not in printed(PURGE="1")
+    assert "--purge" not in printed("PURGE=yes")
+    assert "--purge" in printed("PURGE=1")
