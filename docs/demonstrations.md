@@ -65,9 +65,9 @@ would run instead.
   `FYLGJA_CREDENTIAL_SRLINUX_USERNAME` and `FYLGJA_CREDENTIAL_SRLINUX_PASSWORD`. The image's
   published default login is enough. The script says `<the file> is not there` or `local/.env gives
   <names> no value`. It checks that both have a value, not the file's mode.
-- **For Infrahub, a branch checked out with its work committed, or `REF=<branch>`.** Infrahub
+- **For Infrahub, a branch checked out with its work committed, or `INFRAHUB_REF=<branch>`.** Infrahub
   registers the branch's last commit and runs its checks from that. The script says `no branch is
-  checked out and REF names none`, or `REF names <ref>, which is no commit of this repository`.
+  checked out and INFRAHUB_REF names none`, or `INFRAHUB_REF names <ref>, which is no commit of this repository`.
 - **The twin's images,** `ghcr.io/nokia/srlinux:24.7.1` and `alpine:3.24.2`. The script pulls them
   where Docker holds none, which needs the network.
 - **A lab pool no Docker network holds whole.** Where one does, set `FYLGJA_LAB_POOL` in
@@ -92,14 +92,14 @@ Run a target from the clone's root.
 
 | Target | What it does |
 |---|---|
-| `make infrahub-demo` | Infrahub's demonstration. The repository is registered in Infrahub at `REF`, the branch checked out where `REF` is not given. |
+| `make infrahub-demo` | Infrahub's demonstration. The repository is registered in Infrahub at `INFRAHUB_REF`, the branch checked out where `INFRAHUB_REF` is not given. |
 | `make netbox-demo` | NetBox's demonstration. |
 | `make demo-down` | Ends what a demonstration started. The source's volumes are kept; `make demo-down PURGE=1` removes them. |
 
 ```sh
 make netbox-demo
 make demo-down
-make infrahub-demo REF=my-branch
+make infrahub-demo INFRAHUB_REF=my-branch
 make demo-down
 ```
 
@@ -107,7 +107,7 @@ make demo-down
 `local/.env` or on a demonstration's own command line removes no volume. In the same way a make
 variable you set is not passed on to the targets a demonstration runs: each runs at the `Makefile`'s
 own value, and the demonstration says once which names it did not pass on, never a value. `LOCAL`,
-and for Infrahub `REF`, are passed on.
+and for Infrahub `INFRAHUB_REF`, are passed on.
 
 A demonstration takes these steps, in this order:
 
@@ -124,8 +124,8 @@ A demonstration takes these steps, in this order:
 7. It takes the source's steps, each said as `step <n> of <m>`, through the repository's own
    targets:
    - Infrahub: `make infrahub-up`, `make orchestrator-env`, the core, `make infrahub-up` again,
-     `make infrahub-register REF=<branch>`, `make prefect-up`, the runner and `make infrahub-seed
-     PROPOSED_CHANGE=1`, which opens the proposed change `Rehearse third-link`.
+     `make infrahub-register INFRAHUB_REF=<branch>`, `make prefect-up`, the runner and `make infrahub-seed
+     INFRAHUB_PROPOSED_CHANGE=1`, which opens the proposed change `Rehearse third-link`.
    - NetBox: `make netbox-up`, `make netbox-seed`, `make orchestrator-env SOURCE=netbox`, the core,
      `make prefect-up`, the runner, `make netbox-hook` and `make netbox-change NETBOX_TAG=1`, which
      sets the tag on the branch `third-link`.

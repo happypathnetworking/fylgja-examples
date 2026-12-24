@@ -13,9 +13,9 @@ it (P5-60), since a long traceback shows every frame's arguments, the source's a
 The set-up's writes are the writer's, `FYLGJA_INFRAHUB_WRITE_TOKEN`, the admin's, which the source and the runner are
 never given; the source reads and posts with the example's account's token, `FYLGJA_ORCHESTRATOR_INFRAHUB_TOKEN`. A
 module's proposed changes, made on the seed's branch, are deleted at its end, and none is open after: a seed without
-`PROPOSED_CHANGE=1` leaves none open (P5-24), which the start of each module reads too. A proposed change starts
-Infrahub's own checks, which reach the edge's Prefect at port 4200 of the host: a module that makes one stops where
-anything listens there (P5-24), so that they conclude "cannot be reached" and start nothing.
+`INFRAHUB_PROPOSED_CHANGE=1` leaves none open (P5-24), which the start of each module reads too. A proposed change
+starts Infrahub's own checks, which reach the edge's Prefect at port 4200 of the host: a module that makes one stops
+where anything listens there (P5-24), so that they conclude "cannot be reached" and start nothing.
 """
 
 from __future__ import annotations
@@ -332,7 +332,7 @@ class Proposals:
 @pytest.fixture(scope="session")
 def seed() -> dict[str, Any]:
     """`seed.json` as `make infrahub-seed` wrote it: its branch, its scope, its stages and marks, and its proposed
-    change, null for a seed without `PROPOSED_CHANGE=1`."""
+    change, null for a seed without `INFRAHUB_PROPOSED_CHANGE=1`."""
     need(SEED)
     found: dict[str, Any] = json.loads(Path(os.environ[SEED]).read_text())
     return found
@@ -368,7 +368,8 @@ def proposals(writer: Writer, seed: dict[str, Any]) -> Iterator[Proposals]:
     edge_port_free()
     branch = seed["branch"]
     if seed.get("proposed_change") is not None:
-        refuse(f"seed.json names a proposed change of {branch}: run make infrahub-seed without PROPOSED_CHANGE=1")
+        refuse(f"seed.json names a proposed change of {branch}: run make infrahub-seed without "
+               "INFRAHUB_PROPOSED_CHANGE=1")
     held = writer.open_changes(branch)
     assert held == [], f"a proposed change of {branch} is open before the module: run make infrahub-seed"
     made = Proposals(writer, branch)

@@ -108,8 +108,8 @@ inside the tree carries a `.gitignore` of `*`.
 | `make wheelcheck` | Builds the example's wheel from `orchestrator/` and `formats/`, which carries the example's two formats and its Infrahub change source's queries, and installs it in an empty environment beside the three distributions at `VERSION` from PyPI, never built here: both change sources import, each with nothing of the other, and its command answers `--help` and `--version`. Needs the network, no Docker |
 | `make infrahub-up` | The development Infrahub, the Compose project `fylgja-examples-infrahub` at `INFRAHUB_VERSION` (1.12.5), run by `scripts/infrahub_dev.py` against `local/`. It adds to `local/.env` each of its names ([`.env.example`](.env.example)) that the file does not hold, generated and never printed, and changes no line already there, since a token made again would not open the kept database; a name the file holds with no value is refused, exit 2 and before anything is fetched or started. Waits until `GET /api/info` answers the version |
 | `make infrahub-down` | Stops the development Infrahub, each container given 60 s to exit by itself. Its containers, network and volumes and everything under `local/infrahub/` are kept, and `make infrahub-up` starts it again holding what it held. `PURGE=1` on the make command line, never the environment's, and no other value, removes the containers, the network and the volumes, and `local/infrahub/seed.json` with them |
-| `make infrahub-register` | The schema library, the group and this repository's registration on the development Infrahub's `main` (`infrahub/seed/register.py`), at `REF`, the branch checked out, and that branch's commit; an empty `REF`, a detached head, is refused in one line. The library under `infrahub/schema/dcim/` is loaded by `infrahubctl` where `main` holds none of its kinds. It then waits until each task worker holds the tree of the registered commit |
-| `make infrahub-seed` | The fixture network on the development Infrahub's `main`, and the branch `SEED_BRANCH` (`third-link`) with its two staged edits, each regenerated, timed and marked, and with `PROPOSED_CHANGE=1` its proposed change (`infrahub/seed/seed.py`). Refused with nothing written where `main` holds no artifact definition `device-config` (run `make infrahub-register` first). It writes `local/infrahub/seed.json` |
+| `make infrahub-register` | The schema library, the group and this repository's registration on the development Infrahub's `main` (`infrahub/seed/register.py`), at `INFRAHUB_REF`, the branch checked out, and that branch's commit; an empty `INFRAHUB_REF`, a detached head, is refused in one line. The library under `infrahub/schema/dcim/` is loaded by `infrahubctl` where `main` holds none of its kinds. It then waits until each task worker holds the tree of the registered commit |
+| `make infrahub-seed` | The fixture network on the development Infrahub's `main`, and the branch `INFRAHUB_BRANCH` (`third-link`) with its two staged edits, each regenerated, timed and marked, and with `INFRAHUB_PROPOSED_CHANGE=1` its proposed change (`infrahub/seed/seed.py`). Refused with nothing written where `main` holds no artifact definition `device-config` (run `make infrahub-register` first). It writes `local/infrahub/seed.json` |
 | `make netbox-up` | The development NetBox, the Compose project `fylgja-examples-netbox` on the subnet 192.0.2.0/24: NetBox `NETBOX_VERSION` (4.7.6) on netbox-docker `NETBOX_DOCKER_VERSION` (5.1.2) with netbox-branching `NETBOX_BRANCHING_VERSION` (1.2.4), run by `scripts/netbox_dev.py` against `local/`. It adds to `local/.env` each of its names that the file does not hold, the secrets generated and never printed, and changes no line already there; a name held with no value is refused. Waits until `/api/status/` names both versions and a running worker, and provisions the superuser's token into `local/.env` where it holds none or NetBox refuses it |
 | `make netbox-down` | Stops the development NetBox, each container given 60 s to exit by itself. Its containers, network and volumes and everything under `local/netbox/` are kept. `PURGE=1` on the make command line, never the environment's, and no other value, removes the containers, the network and the volumes; `local/.env`, the release and the image stay, and the next `make netbox-up` provisions the superuser's token again |
 | `make netbox-seed` | The fixture network on the development NetBox's `main` (`netbox/seed/seed.py`), each object found by its name or made, `main` read back and refused, naming each difference and deleting nothing, where it is not the fixture; then the accounts `fylgja-reader` and `fylgja-orchestrator` at their least grants and their tokens' lines in `local/.env` (`netbox/seed/account.py`), each kept where NetBox holds its token as that account's and made again where it does not |
@@ -250,7 +250,7 @@ make infrahub-up          # the project started, its secrets added to local/.env
 set -a; . local/.env; set +a
 make orchestrator-env     # needs the token file; adds the example's lines, its Infrahub token among them
 set -a; . local/.env; set +a
-make infrahub-register    # the schema library, the group, and this repository at REF
+make infrahub-register    # the schema library, the group, and this repository at INFRAHUB_REF
 make infrahub-seed        # the fixture network on main, and the branch third-link with its two stages
 make prefect-down         # the contract tier starts a Prefect of its own
 make contract-infrahub    # the contract tier against it
@@ -270,7 +270,7 @@ make contract-infrahub    # the contract tier against it
   `local/infrahub/seed.json`; `local/.env`, the fetched Compose file and `infrahubctl`'s venv
   stay, and the next start is an empty Infrahub, to register and seed again.
 - Infrahub imports a later commit of this repository only when asked: `make infrahub-register`
-  imports `REF`'s last commit where the registration reads another. A branch runs what was
+  imports `INFRAHUB_REF`'s last commit where the registration reads another. A branch runs what was
   imported before it was made ([D-088](https://github.com/happypathnetworking/fylgja/blob/v1.1.1/design/decisions.md#d-088)), so `make infrahub-seed`,
   which makes its branch anew, follows every `make infrahub-register`.
 - It is stopped (`make infrahub-down`) while the development NetBox runs: the two share published
@@ -341,7 +341,7 @@ make orchestrator-env       # the example's lines in local/.env, and its Infrahu
 # restart the core, so that it reads the runner's line in its token file
 set -a; . local/.env; set +a
 make infrahub-up            # the task workers recreated, given the basic auth local/.env now holds
-make infrahub-register      # this repository at REF, cloned on each new task worker
+make infrahub-register      # this repository at INFRAHUB_REF, cloned on each new task worker
 make infrahub-seed          # the branch made after the registration, so it runs this commit's checks
 make prefect-up             # the edge's Prefect on port 4200 of the Docker bridge's gateway
 make orchestrator-serve     # the runner, in a shell of its own with local/.env loaded, until Ctrl-C
@@ -488,8 +488,8 @@ What the page does not say, because only a contributor needs it:
   is the installed `fylgja-core-server` on the local driver, and the runner is started by the words `make
   orchestrator-serve` runs, each in a session of its own in the background, its pid recorded and its log under
   `local/demo/`, and each waited for until it answers: the core its version, the runner both deployments `READY`.
-  Infrahub's seed is taken once and last, with `PROPOSED_CHANGE=1`, where its runbook seeds before Prefect is up: a
-  proposed change opened before the runner serves fails its check. NetBox's change is its runbook's last step, with
+  Infrahub's seed is taken once and last, with `INFRAHUB_PROPOSED_CHANGE=1`, where its runbook seeds before Prefect is
+  up: a proposed change opened before the runner serves fails its check. NetBox's change is its runbook's last step, with
   the tag. `make infrahub-up` is asked up to three times and `make infrahub-register` twice, as `STEPS` has them.
 - The change's flow run is the one whose id Prefect did not list before the last step and whose branch is the
   change's; its document is read as Infrahub's check reads it.
@@ -533,9 +533,9 @@ No two of them run at once: each is a live run of its own, one at a time on the 
 
 - **Where.** Every command runs from the repository's root, at the head of the branch under test, with `make venv` run
   there. The registration reads a branch of this repository's `.git` by its name: `make infrahub-register` takes it as
-  `REF`, by default the branch checked out, and the Infrahub run's proposed change is of the branch `make
-  infrahub-seed` makes, not of `REF`. A clone at a tag is a detached head, which the Infrahub demonstration refuses
-  ([D-111](https://github.com/happypathnetworking/fylgja/blob/v1.1.1/design/decisions.md#d-111)): a run from a tag clones it and then `git switch -c` a branch.
+  `INFRAHUB_REF`, by default the branch checked out, and the Infrahub run's proposed change is of the branch `make
+  infrahub-seed` makes, not of `INFRAHUB_REF`. A clone at a tag is a detached head, which the Infrahub demonstration
+  refuses ([D-111](https://github.com/happypathnetworking/fylgja/blob/v1.1.1/design/decisions.md#d-111)): a run from a tag clones it and then `git switch -c` a branch.
 - **Alone.** While it runs nothing else live runs on the host: no other twin, no contract tier, and not the other
   source. The Infrahub run is made with the development NetBox down (`make netbox-down`); the NetBox run, with the
   development Infrahub down (`make infrahub-down`), since its task workers start the deployments by name, which the
@@ -562,8 +562,8 @@ loaded for each step but the first:
    file; then `make infrahub-up` again, so that the task workers are recreated with the basic auth. After any
    `make infrahub-down PURGE=1`, `make orchestrator-env` again, since the example's Infrahub token died with the
    purged instance and the target replaces its line.
-3. `make infrahub-register`, given `REF=<the branch under test>` where that is not the branch checked out, after every
-   `make infrahub-up` that recreates a task worker. Its end: exit 0, with `register: fylgja reads <the branch> at
+3. `make infrahub-register`, given `INFRAHUB_REF=<the branch under test>` where that is not the branch checked out, after
+   every `make infrahub-up` that recreates a task worker. Its end: exit 0, with `register: fylgja reads <the branch> at
    <commit>, in-sync and online, …` and then `register: each of the 2 task workers holds the tree of fylgja at
    <commit>, …`. At 300 s it refuses, naming a worker that lacks the tree and ending `run make infrahub-register
    again`, and it is run again.

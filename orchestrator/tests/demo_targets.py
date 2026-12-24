@@ -129,7 +129,7 @@ theirs at every start of the runner (fylgja-core's design/verified-facts.md, "Pr
 
 APPEARS_S = {"infrahub": 113.8, "netbox": 1.0}
 """Seconds from the step that opens the change returning to the change's flow run of `twin-rehearse/main` made, as
-each was read: 116.4 and 113.8 s after `make infrahub-seed PROPOSED_CHANGE=1` returned ("Infrahub 1.11.11",
+each was read: 116.4 and 113.8 s after `make infrahub-seed INFRAHUB_PROPOSED_CHANGE=1` returned ("Infrahub 1.11.11",
 2026-11-14), the second here, and 0.94 to 1.03 s after the tag's `PATCH` ("NetBox 4.7.5 with netbox-branching
 1.2.3")."""
 
@@ -274,14 +274,15 @@ class Targets:
       to the file `FYLGJA_TOKENS` names, and exit 2 with nothing written where that is not set or names no file;
       then, but where `SOURCE` is `netbox`, the example's Infrahub token's line, which needs Infrahub up and the
       admin's token; a `SOURCE` that is neither source is make's own error.
-    - `built` lists each branch a seed built: `SEED_BRANCH`'s by `infrahub-seed` and `NETBOX_BRANCH`'s by
+    - `built` lists each branch a seed built: `INFRAHUB_BRANCH`'s by `infrahub-seed` and `NETBOX_BRANCH`'s by
       `netbox-change`, each `third-link` where the variable is not given.
     - `prefect-up` starts a Prefect server under `local/prefect/`, given the basic auth, records it in `server.pid`
       and listens on port 4200 of the bind; one of its own up already is left. `prefect-down` ends that one.
     - `netbox-seed` writes the two accounts' tokens; `netbox-hook` needs Prefect answering the auth it was given and
       a runner having made the deployments; `netbox-change` marks each step through the core with the runner's
       token, so it needs a core that admits it, and with `NETBOX_TAG=1` the tag, which `netbox-hook` makes.
-      `infrahub-register` needs a `REF`; `infrahub-seed` the registration, and writes `local/infrahub/seed.json`.
+      `infrahub-register` needs an `INFRAHUB_REF`; `infrahub-seed` the registration, and writes
+      `local/infrahub/seed.json`.
     - The core reads its token file at its start alone: one started over a file that is not there, or that lists a
       hash twice, exits a second on and never listens; any other admits the tokens whose hashes the file held
       then. Its CLI lists `twins`, and destroys one, only through a core that admits the token it was given.
@@ -291,13 +292,13 @@ class Targets:
     - Prefect answers a deployment by its name only while its server is up: 401 to another auth than its own, 404
       until a runner has made the deployments, `READY` from then on. The core's version is answered where a core
       listens.
-    - `opened` holds, for each change opened, by `infrahub-seed` with `PROPOSED_CHANGE=1` or `netbox-change` with
-      `NETBOX_TAG=1`, whether a runner served Prefect then: opened with none serving, Infrahub's check fails and
-      NetBox's request is lost. Opened while one serves, it starts a run of `twin-rehearse/main` with the branch as
-      its parameter, made `APPEARS_S` of the source's after the step, which is after the step returned: so `sleep`,
-      the script's wait, alone brings it about. The run then goes the states of `COURSE`, or of `course` where a test
-      sets it, and at its end files `verdict`'s document where that is a status, as `filed`, its data a JSON string
-      or, with `as_object`, an object; with `verdict` None it files none. With `starts_runs` False no run is made.
+    - `opened` holds, for each change opened, by `infrahub-seed` with `INFRAHUB_PROPOSED_CHANGE=1` or `netbox-change`
+      with `NETBOX_TAG=1`, whether a runner served Prefect then: opened with none serving, Infrahub's check fails and
+      NetBox's request is lost. Opened while one serves, it starts a run of `twin-rehearse/main` with the branch as its
+      parameter, made `APPEARS_S` of the source's after the step, which is after the step returned: so `sleep`, the
+      script's wait, alone brings it about. The run then goes the states of `COURSE`, or of `course` where a test sets
+      it, and at its end files `verdict`'s document where that is a status, as `filed`, its data a JSON string or, with
+      `as_object`, an object; with `verdict` None it files none. With `starts_runs` False no run is made.
     - Prefect lists a deployment's runs, `POST /api/flow_runs/filter`, from `runs`, rows as `flow_run` makes them:
       401 to another auth than its server's, 422 to a body it does not read (a `limit` over `LIMIT`, a sort not of
       `SORTS`), nothing answered while no server is up, and else 200 with the rows of the deployments the body names,
@@ -424,7 +425,7 @@ class Targets:
         return self.taken_down("infrahub", variables)
 
     def infrahub_register(self, env: Mapping[str, str], variables: Mapping[str, str]) -> bool:
-        named = variables.get("REF", "the-branch-checked-out")
+        named = variables.get("INFRAHUB_REF", "the-branch-checked-out")
         return self.is_up("infrahub") and bool(named) and self.given(env, "FYLGJA_INFRAHUB_WRITE_TOKEN")
 
     def infrahub_seed(self, env: Mapping[str, str], variables: Mapping[str, str]) -> bool:
@@ -434,8 +435,8 @@ class Targets:
             and self.given(env, "FYLGJA_INFRAHUB_WRITE_TOKEN", "FYLGJA_INFRAHUB_TOKEN")
         ):
             return False
-        branch = variables.get("SEED_BRANCH", "third-link")
-        proposed = variables.get("PROPOSED_CHANGE") == "1"
+        branch = variables.get("INFRAHUB_BRANCH", "third-link")
+        proposed = variables.get("INFRAHUB_PROPOSED_CHANGE") == "1"
         change = {"id": "the-proposed-changes-id", "name": f"Rehearse {branch}"}
         seeded: dict[str, Any] = {
             "branch": branch,

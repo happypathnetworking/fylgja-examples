@@ -158,13 +158,17 @@ on, its depth, and makefiles to read before the checkout's. No make child of the
 (`make_env`)."""
 
 MAKE_VARIABLES = (
-    "LOCAL", "INFRAHUB_VERSION", "INFRAHUB_SDK_VERSION", "REF", "SEED_BRANCH", "PROPOSED_CHANGE", "PURGE",
-    "NETBOX_VERSION", "NETBOX_DOCKER_VERSION", "NETBOX_BRANCHING_VERSION", "NETBOX_BRANCH", "NETBOX_TAG", "SOURCE",
-    "CORE",
+    "LOCAL", "INFRAHUB_VERSION", "INFRAHUB_SDK_VERSION", "INFRAHUB_REF", "INFRAHUB_BRANCH",
+    "INFRAHUB_PROPOSED_CHANGE", "PURGE", "NETBOX_VERSION", "NETBOX_DOCKER_VERSION", "NETBOX_BRANCHING_VERSION",
+    "NETBOX_BRANCH", "NETBOX_TAG", "SOURCE", "CORE",
 )  # fmt: skip
 """Every name the `Makefile` assigns by `?=`, in its order, held to it by a test: make takes each from its
 environment where that holds it, so no make child of the script's is given one (`make_env`), and a target's
 variables are its command line's alone."""
+
+MAKE_RENAMED = ("REF", "SEED_BRANCH", "PROPOSED_CHANGE")
+"""The names Infrahub's variables had, held to the `Makefile` by a test: a target that reads the new one refuses the
+old, so no make child of the script's is given one that `<local>/.env` or a shell still holds."""
 
 IMAGES = ("ghcr.io/nokia/srlinux:24.7.1", "alpine:3.24.2")
 """The images the seeded twin runs, its nodes' and its probe hosts', as fylgja-core's `psp/nokia_srlinux.yaml` and
@@ -282,9 +286,9 @@ POLL_S = 5.0
 APPEAR_WAIT_S = 300
 """Seconds from the last step's return for the change's flow run to be listed: under the two demonstrations a
 proposed change's run of `twin-rehearse/main` was listed 141.0 and 106.2 s after `make infrahub-seed
-PROPOSED_CHANGE=1` printed its last line (fylgja-core's design/verified-facts.md, "Infrahub 1.11.11", 2026-11-14), and
-the tag's 5.1 and 5.2 s after `make netbox-change NETBOX_TAG=1` printed its tag's line ("NetBox 4.7.5 with
-netbox-branching 1.2.3"), of which this is 2.13 times the slowest."""
+INFRAHUB_PROPOSED_CHANGE=1` printed its last line (fylgja-core's design/verified-facts.md, "Infrahub 1.11.11",
+2026-11-14), and the tag's 5.1 and 5.2 s after `make netbox-change NETBOX_TAG=1` printed its tag's line ("NetBox 4.7.5
+with netbox-branching 1.2.3"), of which this is 2.13 times the slowest."""
 
 RUN_WAIT_S = 4200
 """Seconds from the change's flow run listed to its end: no reading, but the flow's own bound,
@@ -946,8 +950,8 @@ def step_env(env: Mapping[str, str], records: Records, listen: str) -> dict[str,
 def make_env(env: Mapping[str, str], records: Records, listen: str) -> dict[str, str]:
     """Every make child's environment, each step's, the other source's stop and `down`'s targets alike: a step's
     (`step_env`) without make's own names (`MAKES_OWN`) and without every name the `Makefile` would take from it
-    (`MAKE_VARIABLES`). `env` is the loaded environment, `<local>/.env` already laid over the shell's, so neither
-    can put one back.
+    (`MAKE_VARIABLES`) or refuse (`MAKE_RENAMED`). `env` is the loaded environment, `<local>/.env` already laid over the
+    shell's, so neither can put one back.
 
     make reads a variable from its environment and hands a command line's on in `MAKEFLAGS`: given the caller's, a
     `PURGE=1` given to `make netbox-demo` would make a stop that says "its volumes kept" remove them, a `SOURCE`
@@ -955,16 +959,17 @@ def make_env(env: Mapping[str, str], records: Records, listen: str) -> dict[str,
     another branch, and a flag pass over a failure. So a target's variables are those of its command line and no
     other (`make_words`, `stop_words`)."""
     given = step_env(env, records, listen)
-    return {name: value for name, value in given.items() if name not in MAKES_OWN and name not in MAKE_VARIABLES}
+    withheld = {*MAKES_OWN, *MAKE_VARIABLES, *MAKE_RENAMED}
+    return {name: value for name, value in given.items() if name not in withheld}
 
 
 def not_passed_on(env: Mapping[str, str], given: Sequence[str]) -> list[str]:
-    """The names of `MAKE_VARIABLES` that `env`, the loaded environment, gives a value and that no make target will
-    see so: all but `LOCAL`, which the script gives every target itself, and but one whose very word, `NAME=value`,
-    is among `given`, the variables the command gives its targets on their command lines."""
+    """The names of `MAKE_VARIABLES` and `MAKE_RENAMED` that `env`, the loaded environment, gives a value and that no
+    make target will see so: all but `LOCAL`, which the script gives every target itself, and but one whose very word,
+    `NAME=value`, is among `given`, the variables the command gives its targets on their command lines."""
     return [
         name
-        for name in MAKE_VARIABLES
+        for name in (*MAKE_VARIABLES, *MAKE_RENAMED)
         if name != "LOCAL" and env.get(name) and f"{name}={env[name]}" not in given
     ]
 
@@ -1362,15 +1367,15 @@ def checks(
     if source == "infrahub":
         if not ref:
             failing.append(
-                "no branch is checked out and REF names none: Infrahub registers this repository at a branch; check "
-                "one out, or give REF=<branch>"
+                "no branch is checked out and INFRAHUB_REF names none: Infrahub registers this repository at a "
+                "branch; check one out, or give INFRAHUB_REF=<branch>"
             )
         elif on_path["git"] and (
             # A ref git would read as an option names no branch, and git is not given it.
             ref.startswith("-")
             or read("git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", cwd=ROOT).status != 0
         ):
-            failing.append(f"REF names {ref}, which is no commit of this repository")
+            failing.append(f"INFRAHUB_REF names {ref}, which is no commit of this repository")
     return failing
 
 
@@ -1886,7 +1891,7 @@ class Step(NamedTuple):
     asks: int = 1
 
 
-REF = "REF="
+REF = "INFRAHUB_REF="
 """The variable `make infrahub-register` is given its branch by: `make_argv` writes the branch after it."""
 
 STEPS: dict[str, tuple[Step, ...]] = {
@@ -1898,7 +1903,7 @@ STEPS: dict[str, tuple[Step, ...]] = {
         Step("make", "infrahub-register", (REF,), asks=2),
         Step("make", "prefect-up"),
         Step("runner"),
-        Step("make", "infrahub-seed", ("PROPOSED_CHANGE=1",)),
+        Step("make", "infrahub-seed", ("INFRAHUB_PROPOSED_CHANGE=1",)),
     ),
     "netbox": (
         Step("make", "netbox-up"),
@@ -1928,7 +1933,7 @@ STEP_WORDS = {"core": "the core", "runner": "the runner"}
 
 
 def variables_of(step: Step, ref: str) -> list[str]:
-    """A make step's variables as it is run with them: the registration's `REF` given `ref`, the branch."""
+    """A make step's variables as it is run with them: the registration's `INFRAHUB_REF` given `ref`, the branch."""
     return [f"{REF}{ref}" if variable == REF else variable for variable in step.variables]
 
 
@@ -2389,8 +2394,8 @@ def seeded(local: Path) -> dict[str, Any]:
 
 
 def proposed_change(local: Path) -> str | None:
-    """The name of the proposed change `seed.json` records, which `make infrahub-seed PROPOSED_CHANGE=1` wrote; None
-    where the file is absent, unread or names none."""
+    """The name of the proposed change `seed.json` records, which `make infrahub-seed INFRAHUB_PROPOSED_CHANGE=1` wrote;
+    None where the file is absent, unread or names none."""
     change = seeded(local).get("proposed_change")
     name = change.get("name") if isinstance(change, dict) else None
     return name if isinstance(name, str) and name else None
