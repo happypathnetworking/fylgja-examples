@@ -495,8 +495,8 @@ def test_a_purge_that_compose_refuses_keeps_the_seed_file(tmp_path: Path) -> Non
         ["start"],
         ["env"],
         ["up", "--local", "l", "--override", "o", "--repo", "r"],
-        ["up", "--local", "l", "--version", "../1.11.11", "--override", "o", "--repo", "r"],
-        ["up", "--local", "l", "--version", VERSION, "--override", "o", "--repo", "r", "--purge"],
+        ["up", "--local", "l", "--infrahub", "../1.11.11", "--override", "o", "--repo", "r"],
+        ["up", "--local", "l", "--infrahub", VERSION, "--override", "o", "--repo", "r", "--purge"],
     ],
 )
 def test_a_command_line_that_is_not_understood_is_exit_2(argv: list[str], monkeypatch: pytest.MonkeyPatch) -> None:

@@ -36,11 +36,11 @@ infrahub/schema/fylgja-stage.yml [--proposed-change]`, with `local/.env` loaded 
   more events than its own count (fylgja-core's design/verified-facts.md, "Infrahub 1.11.11"; P3-36). Then the stage is
   marked: one `FylgjaStage` on `main` naming the branch, the stage's label, its time as `as_of`, verbatim, and a
   description, so that the rehearsal reads each stage of the branch between its branch point and its head (D-088);
-- with `--proposed-change` (`make infrahub-seed PROPOSED_CHANGE=1`), last, the branch's proposed change into `main`,
-  not a draft, named `Rehearse <branch>`. Infrahub runs a proposed change's checks when it is created, so without the
-  flag the seed makes none, and the maintainer's opening one is what starts the rehearsal (D-088). Every run makes the
-  branch, its marks and, by the flag, its proposed change anew, and leaves no other mark and no other open proposed
-  change of that branch;
+- with `--proposed-change` (`make infrahub-seed INFRAHUB_PROPOSED_CHANGE=1`), last, the branch's proposed change into
+  `main`, not a draft, named `Rehearse <branch>`. Infrahub runs a proposed change's checks when it is created, so
+  without the flag the seed makes none, and the maintainer's opening one is what starts the rehearsal (D-088). Every run
+  makes the branch, its marks and, by the flag, its proposed change anew, and leaves no other mark and no other open
+  proposed change of that branch;
 - `seed.json` at `--out` holds the branch, the scope, each stage's label and time, the marks' labels in order, and the
   proposed change's id and name, or null without the flag. It is removed before anything is written and written whole
   at the end, so a run that fails leaves none.

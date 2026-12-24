@@ -1,9 +1,9 @@
 # fylgja-examples (CONTRIBUTING.md).
 
 .PHONY: all demo-dependencies venv test lint linkcheck wheelcheck \
-	infrahub-up infrahub-down infrahub-register infrahub-seed contract-infrahub orchestrator-env prefect-up prefect-down \
-	orchestrator-serve netbox-up netbox-down netbox-seed netbox-hook netbox-change contract-netbox infrahub-demo \
-	netbox-demo demo-down
+	infrahub-up infrahub-down infrahub-register infrahub-register-given infrahub-seed infrahub-seed-given \
+	contract-infrahub orchestrator-env prefect-up prefect-down orchestrator-serve netbox-up netbox-down netbox-seed \
+	netbox-hook netbox-change contract-netbox infrahub-demo infrahub-demo-given netbox-demo demo-down
 
 VENV := .venv
 
@@ -12,19 +12,23 @@ MAIN := $(shell dirname "$$(git rev-parse --path-format=absolute --git-common-di
 LOCAL ?= $(MAIN)/local
 
 # The development Infrahub (CONTRIBUTING.md): its version, the SDK's for infrahubctl, the ref registered, the
-# seeded branch, and PROPOSED_CHANGE=1 (no other value) for an infrahub-seed that makes the seeded branch's proposed
-# change.
+# seeded branch, and INFRAHUB_PROPOSED_CHANGE=1 (no other value) for an infrahub-seed that makes the seeded branch's
+# proposed change.
 INFRAHUB_VERSION ?= 1.12.5
 INFRAHUB_SDK_VERSION ?= 1.24.0
-REF ?= $(shell git branch --show-current)
-SEED_BRANCH ?= third-link
-PROPOSED_CHANGE ?=
+INFRAHUB_REF ?= $(shell git branch --show-current)
+INFRAHUB_BRANCH ?= third-link
+INFRAHUB_PROPOSED_CHANGE ?=
 
 # PURGE=1 on a make command line, and no other value, has a source's stop, or a demonstration's end, remove the
 # source's volumes. One a make above hands down in MAKEFLAGS counts as a command line's; the environment's, exported
 # by a shell or by local/.env, does not.
 PURGE ?=
 PURGED = $(if $(and $(filter 1,$(PURGE)),$(filter command line,$(origin PURGE))),--purge)
+
+# In a recipe, refuses a variable by the name it had, $(1), and says the one it has, $(2), wherever $(1) is given:
+# make ignores a variable it does not read, and would take the default without a word.
+renamed = $(if $(filter-out undefined,$(origin $(1))),$(error $(1) is now $(2)))
 
 # The development NetBox (CONTRIBUTING.md): NetBox's version, netbox-docker's release and the branching plugin's.
 NETBOX_VERSION ?= 4.7.6
@@ -100,12 +104,12 @@ wheelcheck:
 # The development Infrahub, the Compose project fylgja-examples-infrahub: local/.env's missing names written, never
 # printed; the published Compose file fetched once; started, and waited for until /api/info answers the version.
 infrahub-up:
-	python3 -I scripts/infrahub_dev.py up --local $(LOCAL) --version $(INFRAHUB_VERSION) --override infrahub/dev/compose.override.yml --repo $(MAIN)/.git
+	python3 -I scripts/infrahub_dev.py up --local $(LOCAL) --infrahub $(INFRAHUB_VERSION) --override infrahub/dev/compose.override.yml --repo $(MAIN)/.git
 
 # Stopped, its containers, network and volumes kept; PURGE=1 on the command line removes them and
 # local/infrahub/seed.json.
 infrahub-down:
-	python3 -I scripts/infrahub_dev.py down --local $(LOCAL) --version $(INFRAHUB_VERSION) --override infrahub/dev/compose.override.yml --repo $(MAIN)/.git $(PURGED)
+	python3 -I scripts/infrahub_dev.py down --local $(LOCAL) --infrahub $(INFRAHUB_VERSION) --override infrahub/dev/compose.override.yml --repo $(MAIN)/.git $(PURGED)
 
 # The development NetBox, the Compose project fylgja-examples-netbox: local/.env's missing names written, never printed;
 # netbox-docker's release fetched once; a project network of another subnet than the override's recreated, its
@@ -151,20 +155,32 @@ $(LOCAL)/infrahub/.venv/bin/infrahubctl:
 	printf '*\n' > $(LOCAL)/infrahub/.venv/.gitignore
 	uv pip install -q --python $(LOCAL)/infrahub/.venv/bin/python 'infrahub-sdk[ctl]==$(INFRAHUB_SDK_VERSION)'
 
-# The schema library, the group fylgja-devices and this repository's registration on main, at REF, the branch checked
-# out, and its commit (CONTRIBUTING.md); a detached head names no branch and is refused. Load local/.env first.
-infrahub-register: $(LOCAL)/infrahub/.venv/bin/infrahubctl
-	$(if $(REF),,$(error REF is empty: a detached head names no branch to register; give REF=<branch>))
-	$(VENV)/bin/python infrahub/seed/register.py --ref $(REF) --commit $$(git rev-parse --verify '$(REF)^{commit}') --schema infrahub/schema/dcim --ctl $(LOCAL)/infrahub/.venv/bin/infrahubctl
+# What the targets below, and Infrahub's demonstration, refuse of the variables given, each the first thing its target
+# needs, so that a refusal comes before a venv is made.
+infrahub-register-given:
+	$(call renamed,REF,INFRAHUB_REF)
+	$(if $(INFRAHUB_REF),,$(error INFRAHUB_REF is empty: a detached head names no branch to register; give INFRAHUB_REF=<branch>))
+
+infrahub-seed-given:
+	$(call renamed,SEED_BRANCH,INFRAHUB_BRANCH)
+	$(call renamed,PROPOSED_CHANGE,INFRAHUB_PROPOSED_CHANGE)
+
+infrahub-demo-given: infrahub-seed-given
+	$(call renamed,REF,INFRAHUB_REF)
+
+# The schema library, the group fylgja-devices and this repository's registration on main, at INFRAHUB_REF, the branch
+# checked out, and its commit (CONTRIBUTING.md); a detached head names no branch and is refused. Load local/.env first.
+infrahub-register: infrahub-register-given $(LOCAL)/infrahub/.venv/bin/infrahubctl
+	$(VENV)/bin/python infrahub/seed/register.py --ref $(INFRAHUB_REF) --commit $$(git rev-parse --verify '$(INFRAHUB_REF)^{commit}') --schema infrahub/schema/dcim --ctl $(LOCAL)/infrahub/.venv/bin/infrahubctl
 
 # The FylgjaProbe kind and the example's FylgjaStage on main where main lacks them; the fixture network on
 # main from infrahub/seed/main/'s object files, loaded by infrahubctl, and its configurations generated and waited
-# for; then an earlier seed's marks and open proposed change of SEED_BRANCH removed, and the branch made anew with
+# for; then an earlier seed's marks and open proposed change of INFRAHUB_BRANCH removed, and the branch made anew with
 # infrahub/seed/stages/'s two edits, each generated, waited for, timed by the reader's head and marked on main; with
-# PROPOSED_CHANGE=1, last, its proposed change into main. Into local/infrahub/seed.json (CONTRIBUTING.md). Load
+# INFRAHUB_PROPOSED_CHANGE=1, last, its proposed change into main. Into local/infrahub/seed.json (CONTRIBUTING.md). Load
 # local/.env first.
-infrahub-seed: $(LOCAL)/infrahub/.venv/bin/infrahubctl
-	$(VENV)/bin/python infrahub/seed/seed.py --branch $(SEED_BRANCH) --files infrahub/seed --out $(LOCAL)/infrahub/seed.json --ctl $(LOCAL)/infrahub/.venv/bin/infrahubctl --schema infrahub/schema/fylgja-probe.yml --schema infrahub/schema/fylgja-stage.yml $(if $(filter 1,$(PROPOSED_CHANGE)),--proposed-change)
+infrahub-seed: infrahub-seed-given $(LOCAL)/infrahub/.venv/bin/infrahubctl
+	$(VENV)/bin/python infrahub/seed/seed.py --branch $(INFRAHUB_BRANCH) --files infrahub/seed --out $(LOCAL)/infrahub/seed.json --ctl $(LOCAL)/infrahub/.venv/bin/infrahubctl --schema infrahub/schema/fylgja-probe.yml --schema infrahub/schema/fylgja-stage.yml $(if $(filter 1,$(INFRAHUB_PROPOSED_CHANGE)),--proposed-change)
 
 # The example orchestrator's lines in local/.env, generated and never printed: the basic auth the edge's Prefect, the
 # task workers and NetBox's webhook share, the runner's token of the core's, listed in the token file FYLGJA_TOKENS
@@ -209,11 +225,14 @@ contract-netbox:
 # demonstrations"; D-104): the host's preconditions checked, then the source's runbook taken in order through the
 # targets above, the core and the runner started in the background by recorded pids, to the change opened, then the
 # rehearsal it starts waited for on the edge's Prefect and its verdict read: exit 0 for passed alone. It reads
-# local/.env itself, before every step, and at REF it registers this repository with Infrahub. No other variable
-# given here, or held by the shell or local/.env, reaches a target: each is run at this file's own value, the script
-# saying which were not passed on.
-infrahub-demo netbox-demo: | $(VENV)/bin/fylgja-core-server
-	python3 -I scripts/demo.py up $(@:-demo=) --local $(LOCAL) --main $(MAIN) --ref='$(REF)'
+# local/.env itself, before every step, and at INFRAHUB_REF it registers this repository with Infrahub. No other
+# variable given here, or held by the shell or local/.env, reaches a target: each is run at this file's own value, the
+# script saying which were not passed on.
+infrahub-demo: | infrahub-demo-given $(VENV)/bin/fylgja-core-server
+	python3 -I scripts/demo.py up $(@:-demo=) --local $(LOCAL) --main $(MAIN) --ref='$(INFRAHUB_REF)'
+
+netbox-demo: | $(VENV)/bin/fylgja-core-server
+	python3 -I scripts/demo.py up $(@:-demo=) --local $(LOCAL) --main $(MAIN) --ref='$(INFRAHUB_REF)'
 
 # The venv, made for a demonstration where the core's server command is missing, and never remade by one.
 $(VENV)/bin/fylgja-core-server:

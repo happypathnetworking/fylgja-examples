@@ -1211,21 +1211,21 @@ def test_infrahub_needs_a_branch_and_netbox_none() -> None:
 
     host = passing()
     assert checked(host, "infrahub", "") == [
-        "no branch is checked out and REF names none: Infrahub registers this repository at a branch; check one out, "
-        "or give REF=<branch>"
+        "no branch is checked out and INFRAHUB_REF names none: Infrahub registers this repository at a branch; check "
+        "one out, or give INFRAHUB_REF=<branch>"
     ]
     assert checked(host, "netbox", "") == []
     assert gits(host) == []
 
     host.answer("git", "rev-parse", status=1)
-    assert checked(host, "infrahub", "no-such") == ["REF names no-such, which is no commit of this repository"]
+    assert checked(host, "infrahub", "no-such") == ["INFRAHUB_REF names no-such, which is no commit of this repository"]
     assert gits(host) == [["git", "rev-parse", "--verify", "--quiet", "no-such^{commit}"]]
     assert checked(host, "netbox", "no-such") == []
     assert len(gits(host)) == 1
 
     # A ref that git would read as an option names no branch, and git is not given it.
     host = passing()
-    assert checked(host, "infrahub", "--all") == ["REF names --all, which is no commit of this repository"]
+    assert checked(host, "infrahub", "--all") == ["INFRAHUB_REF names --all, which is no commit of this repository"]
     assert gits(host) == []
 
 
@@ -3698,7 +3698,7 @@ def test_each_sources_steps_are_its_runbooks_in_its_order() -> None:
     infrahub = runbook("## Running the example orchestrator")
     assert len(infrahub) == 8 and infrahub.count("make infrahub-seed") == 1
     steps = demo.STEPS["infrahub"]
-    seed = demo.Step("make", "infrahub-seed", ("PROPOSED_CHANGE=1",))
+    seed = demo.Step("make", "infrahub-seed", ("INFRAHUB_PROPOSED_CHANGE=1",))
     assert steps[-1] == seed
     assert [step for step in steps if step.target == "infrahub-seed"] == [seed]
     assert [as_the_runbook_has_it("infrahub", step, less=(demo.REF,)) for step in steps[:-1]] == [
@@ -3725,9 +3725,9 @@ def test_each_sources_steps_are_its_runbooks_in_its_order() -> None:
 RUNS = {
     ("infrahub-up", ()): ("scripts/infrahub_dev.py up ",),
     ("orchestrator-env", ()): ("scripts/edge_dev.py env ", "infrahub/seed/account.py "),
-    ("infrahub-register", ("REF=a-branch",)): ("infrahub/seed/register.py --ref a-branch ",),
+    ("infrahub-register", ("INFRAHUB_REF=a-branch",)): ("infrahub/seed/register.py --ref a-branch ",),
     ("prefect-up", ()): ("scripts/edge_dev.py prefect-up ",),
-    ("infrahub-seed", ("PROPOSED_CHANGE=1",)): ("infrahub/seed/seed.py ", " --proposed-change"),
+    ("infrahub-seed", ("INFRAHUB_PROPOSED_CHANGE=1",)): ("infrahub/seed/seed.py ", " --proposed-change"),
     ("netbox-up", ()): ("scripts/netbox_dev.py up ",),
     ("netbox-seed", ()): ("netbox/seed/seed.py ", "netbox/seed/account.py "),
     ("orchestrator-env", ("SOURCE=netbox",)): ("scripts/edge_dev.py env ",),
@@ -3785,11 +3785,12 @@ def test_the_three_targets_run_the_script(tmp_path: Path) -> None:
     script = "python3 -I scripts/demo.py"
     where = f"--local {tmp_path} --main {MAIN}"
     for source in demo.SOURCES:
-        assert make_n(tmp_path, f"{source}-demo", "REF=b") == [f"{script} up {source} {where} --ref='b'"]
+        assert make_n(tmp_path, f"{source}-demo", "INFRAHUB_REF=b") == [f"{script} up {source} {where} --ref='b'"]
         # No branch checked out and none given: the script is told so, and says what Infrahub needs.
-        assert make_n(tmp_path, f"{source}-demo", "REF=") == [f"{script} up {source} {where} --ref=''"]
+        assert make_n(tmp_path, f"{source}-demo", "INFRAHUB_REF=") == [f"{script} up {source} {where} --ref=''"]
         # A branch whose name begins with a dash is the option's value, never an option of the script's.
-        assert make_n(tmp_path, f"{source}-demo", "REF=--purge") == [f"{script} up {source} {where} --ref='--purge'"]
+        dashed = make_n(tmp_path, f"{source}-demo", "INFRAHUB_REF=--purge")
+        assert dashed == [f"{script} up {source} {where} --ref='--purge'"]
     assert [line.rstrip() for line in make_n(tmp_path, "demo-down")] == [f"{script} down {where}"]
     assert make_n(tmp_path, "demo-down", "PURGE=1") == [f"{script} down {where} --purge"]
     assert [line.rstrip() for line in make_n(tmp_path, "demo-down", "PURGE=yes")] == [f"{script} down {where}"]
@@ -3816,9 +3817,9 @@ def test_the_three_targets_run_the_script(tmp_path: Path) -> None:
     # The venv is made where its server's command is missing, by `make venv`, before the script is run, and never
     # where it is there: the tests run from it, so here it is.
     assert demo.CORE.is_file()
-    printed = "\n".join(make_n(tmp_path, "netbox-demo", "REF=b"))
+    printed = "\n".join(make_n(tmp_path, "netbox-demo", "INFRAHUB_REF=b"))
     assert "pip" not in printed and "venv" not in printed
-    absent = make_n(tmp_path, "netbox-demo", "REF=b", f"VENV={tmp_path / 'no-venv'}")
+    absent = make_n(tmp_path, "netbox-demo", "INFRAHUB_REF=b", f"VENV={tmp_path / 'no-venv'}")
     assert absent[-1] == f"{script} up netbox {where} --ref='b'"
     assert absent[0] == "make venv"
     (sync,) = [line for line in absent[1:-1] if "uv sync" in line]
@@ -3827,7 +3828,8 @@ def test_the_three_targets_run_the_script(tmp_path: Path) -> None:
     # The rule that makes it is the server's command's own, the one the script starts.
     assert demo.CORE == ROOT / ".venv" / "bin" / "fylgja-core-server"
     assert "\n$(VENV)/bin/fylgja-core-server:\n\t$(MAKE) venv\n" in makefile
-    assert "\ninfrahub-demo netbox-demo: | $(VENV)/bin/fylgja-core-server\n" in makefile
+    assert "\ninfrahub-demo: | infrahub-demo-given $(VENV)/bin/fylgja-core-server\n" in makefile
+    assert "\nnetbox-demo: | $(VENV)/bin/fylgja-core-server\n" in makefile
 
 
 def test_a_run_takes_its_steps_in_order_and_starts_the_core_after_the_token_file_is_whole(
@@ -3856,7 +3858,7 @@ def test_a_run_takes_its_steps_in_order_and_starts_the_core_after_the_token_file
         assert status(host, up_of(local, source)) == 0
         steps = demo.STEPS[source]
         assert targets.asked == [
-            [step.target, *("REF=main" if variable == demo.REF else variable for variable in step.variables)]
+            [step.target, *("INFRAHUB_REF=main" if variable == demo.REF else variable for variable in step.variables)]
             for step in steps
             if step.kind == "make"
         ]
@@ -4161,7 +4163,8 @@ def test_only_the_first_infrahub_up_and_the_registration_are_asked_again(
     assert (exited, said.err, len(host.started)) == (0, "", 2)
     # The words it is asked by are the same each time, the branch among them.
     registrations = [ran.argv for ran in host.ran if ran.argv[2:3] == ["infrahub-register"]]
-    assert len(registrations) == 2 and registrations[0] == registrations[1] and registrations[0][-1] == "REF=main"
+    assert len(registrations) == 2 and registrations[0] == registrations[1]
+    assert registrations[0][-1] == "INFRAHUB_REF=main"
 
     # Twice: the run stops, exit 1, naming the step, and no later step is run.
     exited, asked, host, said = run("register-twice", "infrahub", {"infrahub-register": {1, 2}})
@@ -4760,7 +4763,7 @@ def test_a_port_still_closing_after_settle_is_waited_for_before_the_room_is_judg
 
 
 HOSTILE = {
-    "MAKEFLAGS": "ik -- PURGE=1 SOURCE=netbox SEED_BRANCH=mine NETBOX_BRANCH=mine",
+    "MAKEFLAGS": "ik -- PURGE=1 SOURCE=netbox INFRAHUB_BRANCH=mine NETBOX_BRANCH=mine",
     "MFLAGS": "-ik",
     "MAKEOVERRIDES": "PURGE=1 SOURCE=netbox",
     "MAKELEVEL": "1",
@@ -4769,9 +4772,12 @@ HOSTILE = {
     "LOCAL": "/srv/example/elsewhere/local",
     "INFRAHUB_VERSION": "9.9.1",
     "INFRAHUB_SDK_VERSION": "9.9.2",
+    "INFRAHUB_REF": "another-branch",
+    "INFRAHUB_BRANCH": "mine",
+    "PURGE": "1",
+    "INFRAHUB_PROPOSED_CHANGE": "0",
     "REF": "another-branch",
     "SEED_BRANCH": "mine",
-    "PURGE": "1",
     "PROPOSED_CHANGE": "0",
     "NETBOX_VERSION": "9.9.3",
     "NETBOX_DOCKER_VERSION": "9.9.4",
@@ -4816,18 +4822,20 @@ def test_the_names_no_make_child_is_given_are_makes_own_and_the_makefiles() -> N
     makefile = (ROOT / "Makefile").read_text()
     # Every name the Makefile assigns by `?=`, in its order: one added there and not here fails this.
     assert tuple(assigned_by_default(makefile)) == demo.MAKE_VARIABLES
-    assert len(set(demo.MAKE_VARIABLES)) == 14 and {"PURGE", "SOURCE", "SEED_BRANCH", "NETBOX_BRANCH"} < set(
+    assert len(set(demo.MAKE_VARIABLES)) == 14 and {"PURGE", "SOURCE", "INFRAHUB_BRANCH", "NETBOX_BRANCH"} < set(
         demo.MAKE_VARIABLES
     )
     assert demo.MAKES_OWN == ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MAKELEVEL", "GNUMAKEFLAGS", "MAKEFILES")
-    assert set(HOSTILE) == {*demo.MAKES_OWN, *demo.MAKE_VARIABLES}
+    assert set(HOSTILE) == {*demo.MAKES_OWN, *demo.MAKE_VARIABLES, *demo.MAKE_RENAMED}
+    # And every name the Makefile refuses as one it had.
+    assert set(re.findall(r"\$\(call renamed,(\w+),", makefile)) == set(demo.MAKE_RENAMED)
 
     # Every variable the Makefile refers to is one it assigns, or make's own: so none is read from the environment
     # alone, and a bare reference added later fails here until it is assigned, and then by `?=` above or not at all.
     assigned = set(re.findall(r"^([A-Za-z_][A-Za-z0-9_]*)[ \t]*(?:\?=|:=|=)", makefile, re.MULTILINE))
     variables, functions = referred(makefile)
-    assert variables - assigned == {"MAKE", "@"}
-    assert functions == {"shell", "if", "and", "filter", "filter-out", "origin", "words", "error", "abspath"}
+    assert variables - assigned == {"MAKE", "@", "1", "2"}  # `renamed`'s two arguments
+    assert functions == {"shell", "if", "and", "filter", "filter-out", "origin", "words", "error", "abspath", "call"}
     assert set(demo.MAKE_VARIABLES) <= assigned and {"VENV", "MAIN", "SOURCES"} <= assigned
     # The reading itself, on lines of the test's own.
     sample = "a: $(NEW)\n\t$(if $(X),$(Y:.c=.o)) $$(sh) $(@)\n# $(NOT_READ)\n"
@@ -4844,7 +4852,7 @@ def test_the_names_no_make_child_is_given_are_makes_own_and_the_makefiles() -> N
         ("\nx:\n\techo ${ONLY_BRACED}\n", "ONLY_BRACED"),
         ("\nifndef ONLY_ASKED\nendif\n", "ONLY_ASKED"),
     ):
-        assert referred(makefile + added)[0] - assigned == {"MAKE", "@", name}
+        assert referred(makefile + added)[0] - assigned == {"MAKE", "@", "1", "2", name}
     assert assigned_by_default("A ?= 1\nB := 2\nC?=3\n  D ?= 4\n") == ["A", "C"]
 
     # A make child's environment is a step's, less those names and no other, whatever holds them.
@@ -4919,7 +4927,7 @@ def test_a_make_child_is_given_no_make_variable_but_its_own(
 
     # It is said once in each command, before anything is stopped or run, by the names alone: every name of the
     # Makefile's that was set, but `LOCAL`, which the script gives itself.
-    names = ", ".join(name for name in demo.MAKE_VARIABLES if name != "LOCAL")
+    names = ", ".join(name for name in (*demo.MAKE_VARIABLES, *demo.MAKE_RENAMED) if name != "LOCAL")
     for printed in (said.out, again.out):
         lines = printed.splitlines()
         assert [line for line in lines if "not passed on" in line] == [NOT_PASSED_ON.format(names)]
@@ -4933,7 +4941,8 @@ def test_a_make_child_is_given_no_make_variable_but_its_own(
     assert run(down(local, "--purge")) == 0
     assert host.ran[-1].argv == stop_of(local, source, purge=True)
     assert "PURGE" not in (host.ran[-1].env or {}) and targets.purged == [source]
-    names = ", ".join(name for name in demo.MAKE_VARIABLES if name not in ("LOCAL", "PURGE"))
+    set_there = (*demo.MAKE_VARIABLES, *demo.MAKE_RENAMED)
+    names = ", ".join(name for name in set_there if name not in ("LOCAL", "PURGE"))
     assert [line for line in capsys.readouterr().out.splitlines() if "not passed on" in line] == [
         NOT_PASSED_ON.format(names)
     ]
@@ -4948,26 +4957,29 @@ def test_a_make_variable_the_caller_set_is_said_not_passed_on_by_its_name_alone(
 
     # None set: nothing is said. A name held with no value is not held.
     local, _, host, targets = first(tmp_path)
-    assert said(host, up_of(local, "infrahub"), SHELL | {"SEED_BRANCH": "", "PURGE": ""}) == []
-    # As `make infrahub-demo REF=main SEED_BRANCH=mine` gives its recipe's child: the two variables, `LOCAL` and
-    # make's own. `REF` is the script's own word to the registration, and `LOCAL` its own to every target.
+    assert said(host, up_of(local, "infrahub"), SHELL | {"INFRAHUB_BRANCH": "", "PURGE": ""}) == []
+    # As `make infrahub-demo INFRAHUB_REF=main INFRAHUB_BRANCH=mine` gives its recipe's child: the two variables,
+    # `LOCAL` and make's own. `INFRAHUB_REF` is the script's own word to the registration, and `LOCAL` its own to every
+    # target.
     recipes = SHELL | {
-        "MAKEFLAGS": " -- SEED_BRANCH=mine REF=main",
+        "MAKEFLAGS": " -- INFRAHUB_BRANCH=mine INFRAHUB_REF=main",
         "MFLAGS": "",
         "MAKELEVEL": "1",
-        "SEED_BRANCH": "mine",
-        "REF": "main",
+        "INFRAHUB_BRANCH": "mine",
+        "INFRAHUB_REF": "main",
         "LOCAL": str(local),
     }
-    assert said(host, up_of(local, "infrahub"), recipes) == [NOT_PASSED_ON.format("SEED_BRANCH")]
+    assert said(host, up_of(local, "infrahub"), recipes) == [NOT_PASSED_ON.format("INFRAHUB_BRANCH")]
     assert targets.built == ["third-link", "third-link"]
-    # The same `REF` under NetBox, no step of which is given one; and another `REF` than the script was told.
+    # The same `INFRAHUB_REF` under NetBox, no step of which is given one; and another `INFRAHUB_REF` than the script
+    # was told.
     assert status(host, down(local)) == 0
     capsys.readouterr()
-    assert said(host, up_of(local, "infrahub", "main"), SHELL | {"REF": "another"}) == [NOT_PASSED_ON.format("REF")]
+    not_the_ref = [NOT_PASSED_ON.format("INFRAHUB_REF")]
+    assert said(host, up_of(local, "infrahub", "main"), SHELL | {"INFRAHUB_REF": "another"}) == not_the_ref
     assert status(host, down(local)) == 0
     capsys.readouterr()
-    assert said(host, up_of(local, "netbox", "main"), SHELL | {"REF": "main"}) == [NOT_PASSED_ON.format("REF")]
+    assert said(host, up_of(local, "netbox", "main"), SHELL | {"INFRAHUB_REF": "main"}) == not_the_ref
 
     # `make demo-down PURGE=1`: the script is told `--purge` and gives `PURGE=1` itself, so nothing is said.
     purging = SHELL | {"MAKEFLAGS": " -- PURGE=1", "PURGE": "1"}
@@ -5116,10 +5128,10 @@ def test_nothing_is_stopped_for_a_run_that_could_never_start(
     """The checks no stop can cure are asked before anything is settled or stopped; the host's room, its memory and
     its ports, once an earlier run is settled and the other source stopped."""
     no_branch = (
-        "demo: no branch is checked out and REF names none: Infrahub registers this repository at a branch; check one "
-        "out, or give REF=<branch>"
+        "demo: no branch is checked out and INFRAHUB_REF names none: Infrahub registers this repository at a branch; "
+        "check one out, or give INFRAHUB_REF=<branch>"
     )
-    # No `REF` for Infrahub, with NetBox up: exit 2, and NetBox is not stopped; no make, no signal, no start.
+    # No `INFRAHUB_REF` for Infrahub, with NetBox up: exit 2, and NetBox is not stopped; no make, no signal, no start.
     local, kept, host, targets = first(tmp_path)
     targets.by_hand("netbox-up")
     assert status(host, up_of(local, "infrahub", "")) == 2
@@ -5277,12 +5289,15 @@ def test_every_way_out_of_up_after_something_was_settled_says_what_is_left_up(
 
 
 def test_a_ref_that_begins_with_a_dash_reaches_the_checks_own_sentence(capsys: pytest.CaptureFixture[str]) -> None:
-    """As the Makefile gives it, `--ref='<REF>'` in one word: a `REF` that begins with a dash is the option's value,
-    and the check says that it names no commit; it is not argparse's to refuse as an option of the script's."""
+    """As the Makefile gives it, `--ref='<INFRAHUB_REF>'` in one word: an `INFRAHUB_REF` that begins with a dash is the
+    option's value, and the check says that it names no commit; it is not argparse's to refuse as an option of the
+    script's."""
     for ref in ("--purge", "-x", "--all"):
         host = passing()
         assert status(host, ["up", "infrahub", *WHERE, f"--ref={ref}"]) == 2
-        assert capsys.readouterr().err.splitlines() == [f"demo: REF names {ref}, which is no commit of this repository"]
+        assert capsys.readouterr().err.splitlines() == [
+            f"demo: INFRAHUB_REF names {ref}, which is no commit of this repository"
+        ]
         assert host.locked == [LOCK]
     # In two words, as the recipe had it, argparse takes the value for an option and prints its usage.
     host = passing()

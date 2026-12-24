@@ -32,7 +32,7 @@ STAGE_KIND = Path(__file__).resolve().parents[2] / "schema" / "fylgja-stage.yml"
 """The example's stage kind, which `make infrahub-seed` passes as a second `--schema`."""
 
 BRANCH = "third-link"
-"""The seeded branch, `make infrahub-seed`'s `SEED_BRANCH` as the Makefile gives it."""
+"""The seeded branch, `make infrahub-seed`'s `INFRAHUB_BRANCH` as the Makefile gives it."""
 
 DROPPED = {
     "n1": 'set / interface ethernet-1/2 description "to n3 ethernet-1/2"\n',
