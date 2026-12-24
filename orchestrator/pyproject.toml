@@ -51,10 +51,10 @@ testpaths = ["tests"]
 # tests/ on the path, so the example's tests import its copies of the core's fakes and boundary list.
 pythonpath = ["tests"]
 markers = [
-    "contract: runs against the development Infrahub; make contract",
+    "contract_infrahub: runs against the development Infrahub; make contract-infrahub",
     "contract_netbox: runs against the development NetBox; make contract-netbox",
 ]
-addopts = "-p no:cacheprovider -m 'not contract and not contract_netbox'"
+addopts = "-p no:cacheprovider -m 'not contract_infrahub and not contract_netbox'"
 
 [tool.ruff]
 line-length = 120

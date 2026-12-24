@@ -1,14 +1,14 @@
-"""The example's contract tier: the change source against the seeded development Infrahub, and the two deployments on
-a Prefect server of the tests' own (CONTRIBUTING.md, Test tiers; D-034, D-083).
+"""The example's Infrahub contract tier: the change source against the seeded development Infrahub, and the two
+deployments on a Prefect server of the tests' own (CONTRIBUTING.md, Test tiers; D-034, D-083).
 
-Every test under tests/contract is marked `contract`: `make test` deselects them, and `make contract` runs them with
-`local/.env` loaded and `FYLGJA_INFRAHUB_SEED` set on its command line, the path of the main checkout's `seed.json`. The
-variables are read inside the fixtures, never at import, since the pure tier collects this file too. Without them a
-test is skipped, and fails where `CI` is set. No value of them is printed, and none is put in an assertion's message:
-a test compares outside the assert. Each token is held as a `Secret`, whose value no `repr`, `str` or traceback shows,
-and read by `.value` only where a request or a process's environment is built; beneath that, every report of a test
-here has each credential's value replaced by its name before pytest shows it (P5-60), since a long traceback shows
-every frame's arguments, the source's and the reader's among them.
+Every test under tests/contract_infrahub is marked `contract_infrahub`: `make test` deselects them, and `make
+contract-infrahub` runs them with `local/.env` loaded and `FYLGJA_INFRAHUB_SEED` set on its command line, the path of
+the main checkout's `seed.json`. The variables are read inside the fixtures, never at import, since the pure tier
+collects this file too. Without them a test is skipped, and fails where `CI` is set. No value of them is printed, and
+none is put in an assertion's message: a test compares outside the assert. Each token is held as a `Secret`, whose
+value no `repr`, `str` or traceback shows, and read by `.value` only where a request or a process's environment is
+built; beneath that, every report of a test here has each credential's value replaced by its name before pytest shows
+it (P5-60), since a long traceback shows every frame's arguments, the source's and the reader's among them.
 
 The set-up's writes are the writer's, `FYLGJA_INFRAHUB_WRITE_TOKEN`, the admin's, which the source and the runner are
 never given; the source reads and posts with the example's account's token, `FYLGJA_ORCHESTRATOR_INFRAHUB_TOKEN`. A
@@ -156,10 +156,10 @@ def pytest_runtest_makereport(
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Mark every test under tests/contract `contract`, before `-m` selects."""
+    """Mark every test under tests/contract_infrahub `contract_infrahub`, before `-m` selects."""
     for item in items:
         if item.path.is_relative_to(_HERE):
-            item.add_marker(pytest.mark.contract)
+            item.add_marker(pytest.mark.contract_infrahub)
 
 
 def refuse(sentence: str) -> NoReturn:
@@ -175,7 +175,8 @@ def need(*names: str) -> None:
     __tracebackhide__ = True
     missing = [name for name in names if not os.environ.get(name)]
     if missing:
-        refuse(f"the contract tier needs {', '.join(missing)} set: load local/.env and run make contract")
+        refuse(f"the example's Infrahub contract tier needs {', '.join(missing)} set: load local/.env and run "
+               "make contract-infrahub")
 
 
 def ca() -> Path | None:

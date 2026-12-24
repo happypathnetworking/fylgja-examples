@@ -3,9 +3,9 @@ with its two staged edits, each read at its time and marked, no open proposed ch
 
 A module fixture runs the seed whole, as `make infrahub-seed` does, the reader's kind and the stage kind passed as
 `--schema`, with no `--proposed-change`, and each stage timed by the reader's `head`, read with the reader's token,
-writing `seed.json` where `FYLGJA_INFRAHUB_SEED` names it, so that the tiers `make contract` runs after this one read
-the branch as it leaves it. On an instance seeded already it loads nothing on `main`, removes the earlier seed's marks
-and open proposed change, and makes the branch anew.
+writing `seed.json` where `FYLGJA_INFRAHUB_SEED` names it, so that the tiers `make contract-infrahub` runs after this
+one read the branch as it leaves it. On an instance seeded already it loads nothing on `main`, removes the earlier
+seed's marks and open proposed change, and makes the branch anew.
 """
 
 from __future__ import annotations

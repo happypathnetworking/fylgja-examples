@@ -5,9 +5,10 @@ tests' own (CONTRIBUTING.md, Test tiers; D-034, D-096, D-097).
 Every test under tests/contract_netbox is marked `contract_netbox`: `make test` deselects them, and `make
 contract-netbox` runs them with `local/.env` loaded, after `netbox/`'s tier and the NetBox reader's. The variables are
 read inside the fixtures, never at import, since the pure tier collects this file too. Without them a test is skipped,
-and fails where `CI` is set. The guard of the credentials is phase 8's tier's, taken from `contract/conftest.py`: each
-token held as a `Secret`, and every report of a test here with each credential's value replaced by its name, the
-NetBox tier's among `CREDENTIALS`, before pytest shows it, and NetBox's address by its variable's (`hidden`).
+and fails where `CI` is set. The guard of the credentials is phase 8's tier's, taken from
+`contract_infrahub/conftest.py`: each token held as a `Secret`, and every report of a test here with each credential's
+value replaced by its name, the NetBox tier's among `CREDENTIALS`, before pytest shows it, and NetBox's address by its
+variable's (`hidden`).
 
 The source reads and writes with the example's account's token, `FYLGJA_ORCHESTRATOR_NETBOX_TOKEN`; the set-up's writes
 are `netbox/seed/box.py`'s `Box`'s, loaded by its path, with the superuser's, `FYLGJA_NETBOX_WRITE_TOKEN`, which the
@@ -46,8 +47,8 @@ from typing import Any, NoReturn, Protocol, cast
 
 import httpx
 import pytest
-from contract.conftest import Secret, hide, scrubbed
-from contract.conftest import refuse as _refuse
+from contract_infrahub.conftest import Secret, hide, scrubbed
+from contract_infrahub.conftest import refuse as _refuse
 from fylgja_core.client import InvalidAddress, base_url, trust
 from fylgja_netbox import ReaderDocument
 from fylgja_netbox.document import load as load_document
@@ -392,8 +393,8 @@ def _address_forms() -> list[str]:
 
 
 def hidden(text: str) -> str:
-    """`text` with each credential's value replaced by its name (`contract/conftest.py`'s `scrubbed`), and NetBox's
-    address by its variable's: every row NetBox answers holds it in its `url`."""
+    """`text` with each credential's value replaced by its name (`contract_infrahub/conftest.py`'s `scrubbed`), and
+    NetBox's address by its variable's: every row NetBox answers holds it in its `url`."""
     text = scrubbed(text)
     for form in _address_forms():
         text = text.replace(form, f"<{ADDRESS}>")
