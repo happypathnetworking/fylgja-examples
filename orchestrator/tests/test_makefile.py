@@ -73,3 +73,28 @@ def test_a_stop_purges_on_the_command_lines_word_alone(stop: str, tmp_path: Path
     assert "--purge" not in printed(PURGE="1")
     assert "--purge" not in printed("PURGE=yes")
     assert "--purge" in printed("PURGE=1")
+
+
+ORDER = (
+    "infrahub-up", "infrahub-down", "infrahub-register", "infrahub-seed",
+    "netbox-up", "netbox-down", "netbox-seed", "netbox-hook", "netbox-change",
+)  # fmt: skip
+"""Every source's own targets in the one order the `Makefile`, its `.PHONY` and `CONTRIBUTING.md`'s table give them."""
+
+
+def test_the_sources_targets_have_one_order_and_each_sources_stand_together() -> None:
+    makefile = (ROOT / "Makefile").read_text()
+    phony = makefile[makefile.index(".PHONY:") : makefile.index("\n\n", makefile.index(".PHONY:"))].split()
+    rules = re.findall(r"^([a-z-]+):(?!=)", makefile, re.MULTILINE)
+    rows = re.findall(r"^\| `make ([a-z-]+)", (ROOT / "CONTRIBUTING.md").read_text(), re.MULTILINE)
+    for where, named in ((".PHONY", phony), ("the rules", rules), ("the table", rows)):
+        own = [name for name in named if name != "\\" and not name.endswith("-given")]
+        start = own.index(ORDER[0])
+        assert tuple(own[start : start + len(ORDER)]) == ORDER, where
+
+
+def test_every_recipe_reaches_the_venv_through_its_variable() -> None:
+    recipes = [line for line in (ROOT / "Makefile").read_text().splitlines() if line.startswith("\t")]
+    assert any("$(VENV)/bin" in line for line in recipes), "the parse is blind"
+    by_hand = [line.strip() for line in recipes if ".venv/bin" in line.replace("$(LOCAL)/infrahub/.venv/bin", "")]
+    assert not by_hand, by_hand
