@@ -60,7 +60,7 @@ maintainer merges.
 
 - **The pass's health run** reads this repository after fylgja-core, with fylgja-core's
   development sources stopped, since the two share the published ports: `make lint` and
-  `make test`, each demonstration with `make demo-down` after it, then `make contract` and
+  `make test`, each demonstration with `make demo-down` after it, then `make contract-infrahub` and
   `make contract-netbox`, one source at a time ([Test tiers](#test-tiers)).
 - **An issue here** is one whose change is made here. It carries the label `maintenance`, the
   kind fylgja-core's lane gives it, and `examples` on the issue in fylgja-core that it follows,
@@ -119,7 +119,7 @@ inside the tree carries a `.gitignore` of `*`.
 | `make prefect-up` | The edge's Prefect (`scripts/edge_dev.py prefect-up`), `.venv`'s `prefect server start`, on port 4200 of the Docker bridge's gateway, or `PREFECT_BIND`; in a session of its own under `local/prefect/`, its basic auth given in its environment and never as an argument; waited for until `/api/health` answers. Refused, with nothing started or stopped, where anything else listens on port 4200 |
 | `make prefect-down` | Ends the server `local/prefect/server.pid` names, only where that process is this project's Prefect server, and no other process |
 | `make orchestrator-serve` | The runner of the change source `SOURCE`, `infrahub` where not given, or `netbox` ([D-097](https://github.com/happypathnetworking/fylgja/blob/v1.1.1/design/decisions.md#d-097)), `.venv`'s `fylgja-orchestrator serve`, in the foreground until Ctrl-C, serving `stage-plan/main` and `twin-rehearse/main` to the edge's Prefect (`scripts/edge_dev.py serve --source`). It is given its own tokens of that source and none of any other. Load `local/.env` first |
-| `make contract` | The contract tier (below) against the running, registered and seeded development Infrahub: `infrahub/tests/contract/`, then `orchestrator/tests/contract/`. Load `local/.env` first |
+| `make contract-infrahub` | The Infrahub contract tier (below) against the running, registered and seeded development Infrahub: `infrahub/tests/contract/`, then `orchestrator/tests/contract_infrahub/`. Load `local/.env` first |
 | `make contract-netbox` | The NetBox contract tier (below) against the running, seeded development NetBox: `netbox/tests/contract/`, then `orchestrator/tests/contract_netbox/`. Load `local/.env` after `make netbox-seed` |
 | `make infrahub-demo` | A demonstration with the development Infrahub, with no step by hand (`scripts/demo.py up infrahub`, [D-104](https://github.com/happypathnetworking/fylgja/blob/v1.1.1/design/decisions.md#d-104)): the host's preconditions are checked, what an earlier run left is ended, the development NetBox is stopped where it is up, the room is checked, then the steps of [Running the example orchestrator](#running-the-example-orchestrator) are taken in order through their own targets, the seed last with its proposed change, and the verdict is read from the rehearsal's document. Exit 0 for `passed` alone. See [The demonstrations](#the-demonstrations) |
 | `make netbox-demo` | The same with the development NetBox (`scripts/demo.py up netbox`), the development Infrahub stopped where it is up: the steps of [With NetBox](#with-netbox), its last `make netbox-change NETBOX_TAG=1`, then the verdict read in the same way |
@@ -130,7 +130,7 @@ inside the tree carries a `.gitignore` of `*`.
 | Tier | Needs | Runs |
 |---|---|---|
 | **Pure** | Nothing | `make test`, in CI on every push and pull request: under `infrahub/tests/`, what `infrahub/` gives Infrahub, read as files (the schema library, the registration, the Compose override, the seed's object files and stages against the fixture), the tracked tree's names and addresses and the development Infrahub's script over fakes of Compose; under `netbox/tests/` the same for NetBox; under `orchestrator/tests/` the example's own, with the core served in process by the installed `fylgja-core`: its pins held to `VERSION`, the plan and the rehearsal against their formats, the change sources over fakes, the scripts and the demonstrations over fakes of their targets, and the tree's refusal to read a path of fylgja-core |
-| **Contract** | The development Infrahub, up, registered and seeded (`make infrahub-up`, `make infrahub-register`, `make infrahub-seed`), reached at `FYLGJA_INFRAHUB_ADDRESS` with the writer's token, `FYLGJA_INFRAHUB_WRITE_TOKEN`; for the example's, its account's token too, `FYLGJA_ORCHESTRATOR_INFRAHUB_TOKEN` (`make orchestrator-env`), and a Prefect server on loopback, which its tests start, with the development Prefect and runner down (`make prefect-down`) | On demand: `make contract`, with `local/.env` loaded; it sets `FYLGJA_INFRAHUB_SEED` and `FYLGJA_INFRAHUB_CTL` on its own command lines. Deselected from `make test` by the `contract` mark |
+| **Contract (Infrahub)** | The development Infrahub, up, registered and seeded (`make infrahub-up`, `make infrahub-register`, `make infrahub-seed`), reached at `FYLGJA_INFRAHUB_ADDRESS` with the writer's token, `FYLGJA_INFRAHUB_WRITE_TOKEN`; for the example's, its account's token too, `FYLGJA_ORCHESTRATOR_INFRAHUB_TOKEN` (`make orchestrator-env`), and a Prefect server on loopback, which its tests start, with the development Prefect and runner down (`make prefect-down`) | On demand: `make contract-infrahub`, with `local/.env` loaded; it sets `FYLGJA_INFRAHUB_SEED` and `FYLGJA_INFRAHUB_CTL` on its own command lines. Deselected from `make test` by the `contract_infrahub` mark |
 | **Contract (NetBox)** | The development NetBox, up and seeded (`make netbox-up`, `make netbox-seed`), reached at `FYLGJA_NETBOX_ADDRESS` with the superuser's token, `FYLGJA_NETBOX_WRITE_TOKEN`, and the two accounts' tokens; for the example's, nothing listening on port 4200 (`make prefect-down`) | On demand: `make contract-netbox`, with `local/.env` loaded after `make netbox-seed`. Deselected from `make test` by the `contract_netbox` mark |
 
 A contract tier is run with the other source stopped (`make infrahub-down`, `make netbox-down`):
@@ -181,15 +181,15 @@ against PyPI alone. A candidate release's lock, from TestPyPI, amends that test 
 
 **The Infrahub contract tier** is made ready in this order, the four settings above written
 first: `make infrahub-up`, then `local/.env` loaded, `make orchestrator-env` (it needs Infrahub up
-and the token file), `local/.env` loaded again (the target writes into the file, and `make contract`
-reads the shell), `make infrahub-register`, `make infrahub-seed`, `make prefect-down`, and
-`make contract`. Its 11 orchestrator tests skip, without failing, while
-`FYLGJA_ORCHESTRATOR_INFRAHUB_TOKEN` is unset.
+and the token file), `local/.env` loaded again (the target writes into the file, and
+`make contract-infrahub` reads the shell), `make infrahub-register`, `make infrahub-seed`,
+`make prefect-down`, and `make contract-infrahub`. Its 11 orchestrator tests skip, without
+failing, while `FYLGJA_ORCHESTRATOR_INFRAHUB_TOKEN` is unset.
 
 **The contract tiers** read the reader's `FYLGJA_INFRAHUB_ADDRESS`, `FYLGJA_INFRAHUB_TOKEN` and,
 where it is set, `FYLGJA_INFRAHUB_CA`; and `FYLGJA_INFRAHUB_WRITE_TOKEN`, the admin's, for their
-own writer. `make contract` sets the other two on its command lines: `FYLGJA_INFRAHUB_SEED`,
-`local/infrahub/seed.json`, and `FYLGJA_INFRAHUB_CTL`, the `infrahubctl` of `local/infrahub/.venv/`.
+own writer. `make contract-infrahub` sets the other two on its command lines:
+`FYLGJA_INFRAHUB_SEED`, `local/infrahub/seed.json`, and `FYLGJA_INFRAHUB_CTL`, the `infrahubctl` of `local/infrahub/.venv/`.
 
 **The readers' commands**, `fylgja-infrahub` and `fylgja-netbox`, are installed by `make venv` in
 `.venv/bin/`, and read their address and token from the environment, never a flag
@@ -253,7 +253,7 @@ set -a; . local/.env; set +a
 make infrahub-register    # the schema library, the group, and this repository at REF
 make infrahub-seed        # the fixture network on main, and the branch third-link with its two stages
 make prefect-down         # the contract tier starts a Prefect of its own
-make contract             # the contract tier against it
+make contract-infrahub    # the contract tier against it
 ```
 
 - Docker picks the subnet of its Compose network, a /16. Where that holds the lab pool a
@@ -793,7 +793,7 @@ commit, with the tiers and both demonstrations made again:
    step 1 says), and commit it with
    the pins.
 3. Run `make lint`, `make test`, `make linkcheck` and `make wheelcheck`, then the contract tiers one at a time
-   (`make contract`, `make contract-netbox`).
+   (`make contract-infrahub`, `make contract-netbox`).
 4. Make both demonstrations again from a fresh clone on a branch of its own, `make infrahub-demo` and `make
    netbox-demo`, each exiting 0, and record in [verified-facts.md](design/verified-facts.md) anything they read that
    differs from what is recorded.

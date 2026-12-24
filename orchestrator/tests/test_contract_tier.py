@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from contract.conftest import Secret
+from contract_infrahub.conftest import Secret
 
 TESTS = Path(__file__).resolve().parent
 
@@ -22,7 +22,7 @@ READ = "read-test-token-1111111111111111"
 MADE = "made-test-token-2222222222222222"
 
 CONFTEST = """
-from contract.conftest import pytest_runtest_makereport  # noqa: F401, the tier's hook, as its conftest has it
+from contract_infrahub.conftest import pytest_runtest_makereport  # noqa: F401, the tier's hook, as its conftest has it
 """
 
 FAILING = f"""
@@ -30,7 +30,7 @@ import os
 
 import pytest
 
-from contract.conftest import Secret, hide
+from contract_infrahub.conftest import Secret, hide
 
 
 @pytest.fixture
@@ -103,9 +103,9 @@ NETBOX = "http://netbox.example:8800"
 
 
 def test_a_fixture_of_the_netbox_tier_failing_while_it_holds_a_token_shows_no_value(tmp_path: Path) -> None:
-    """The same fixture under the NetBox tier's conftest, which takes the guard of `contract/conftest.py`, reading the
-    superuser's NetBox token from its variable; and NetBox's address, which a branch's row holds, replaced by its
-    variable's name too."""
+    """The same fixture under the NetBox tier's conftest, which takes the guard of `contract_infrahub/conftest.py`,
+    reading the superuser's NetBox token from its variable; and NetBox's address, which a branch's row holds, replaced
+    by its variable's name too."""
     (tmp_path / "conftest.py").write_text(NETBOX_CONFTEST)
     (tmp_path / "test_failing.py").write_text(NETBOX_FAILING)
     environ = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(TESTS),

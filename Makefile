@@ -1,7 +1,7 @@
 # fylgja-examples (CONTRIBUTING.md).
 
 .PHONY: all demo-dependencies venv test lint linkcheck wheelcheck \
-	infrahub-up infrahub-down infrahub-register infrahub-seed contract orchestrator-env prefect-up prefect-down \
+	infrahub-up infrahub-down infrahub-register infrahub-seed contract-infrahub orchestrator-env prefect-up prefect-down \
 	orchestrator-serve netbox-up netbox-down netbox-seed netbox-hook netbox-change contract-netbox infrahub-demo \
 	netbox-demo demo-down
 
@@ -188,11 +188,11 @@ prefect-down:
 orchestrator-serve:
 	python3 -I scripts/edge_dev.py serve --source $(SOURCE) --local $(LOCAL) --main $(MAIN)
 
-# The contract tier: infrahub/'s code, then the example orchestrator's, against the running
+# The Infrahub contract tier: infrahub/'s code, then the example orchestrator's, against the running
 # development Infrahub, the last with a Prefect server of its own on loopback (CONTRIBUTING.md). Load local/.env first.
-contract:
-	cd infrahub && FYLGJA_INFRAHUB_SEED=$(LOCAL)/infrahub/seed.json FYLGJA_INFRAHUB_CTL=$(LOCAL)/infrahub/.venv/bin/infrahubctl ../.venv/bin/pytest -q -rA -m contract tests/contract
-	cd orchestrator && FYLGJA_INFRAHUB_SEED=$(LOCAL)/infrahub/seed.json FYLGJA_INFRAHUB_CTL=$(LOCAL)/infrahub/.venv/bin/infrahubctl ../.venv/bin/pytest -q -rA -m contract tests/contract
+contract-infrahub:
+	cd infrahub && FYLGJA_INFRAHUB_SEED=$(LOCAL)/infrahub/seed.json FYLGJA_INFRAHUB_CTL=$(LOCAL)/infrahub/.venv/bin/infrahubctl ../.venv/bin/pytest -q -rA -m contract_infrahub tests/contract
+	cd orchestrator && FYLGJA_INFRAHUB_SEED=$(LOCAL)/infrahub/seed.json FYLGJA_INFRAHUB_CTL=$(LOCAL)/infrahub/.venv/bin/infrahubctl ../.venv/bin/pytest -q -rA -m contract_infrahub tests/contract_infrahub
 
 # The NetBox contract tier: netbox/'s code, then the example orchestrator's NetBox change
 # source, against the running development NetBox, the last with a Prefect server of its own on the Docker bridge's
